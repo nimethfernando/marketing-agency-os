@@ -1,0 +1,27 @@
+{
+  "name": "marketing-agency-os",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nimeth – internal marketing agency operating system",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "build:api": "npm run build -w apps/api",
+    "build:web": "npm run build -w apps/web",
+    "db:up": "docker compose up -d mysql",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:deploy": "npm run db:deploy -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "test": "npm test -w apps/api",
+    "test:isolation": "npm run test:isolation -w apps/api"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}

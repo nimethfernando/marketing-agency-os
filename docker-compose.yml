@@ -1,0 +1,25 @@
+# Local development database only. In production use the MySQL on your Hostinger VPS
+# (or a Hostinger database with Remote MySQL enabled). See docs/DEPLOYMENT-HOSTINGER.md
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: maos-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: agency_os
+      MYSQL_USER: agency
+      MYSQL_PASSWORD: agencypass
+    ports:
+      - "3306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - maos_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  maos_mysql:

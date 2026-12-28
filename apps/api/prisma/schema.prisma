@@ -1,0 +1,1126 @@
+// Nimeth – Module 1: Company, Project & Business Structure
+// Hierarchy: Company -> (optional) Business Unit -> Project -> Product/Offer -> Campaign -> Task
+//
+// Data isolation rules:
+//  * Every row below Company carries `companyId` (denormalised) so every query can be
+//    scoped by company AND parent id. Services never look a child up by `id` alone.
+//  * Access is resolved by AccessService (src/access) from CompanyMember + ProjectMember.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum PlatformRole {
+  ADMIN // agency leadership: sees every company, manages users
+  MEMBER // sees only companies/projects they are assigned to
+}
+
+enum CompanyRole {
+  OWNER // full control incl. company members
+  MANAGER // edit company, business units, all projects
+  CONTRIBUTOR // only projects they are assigned to
+  VIEWER // read-only, only projects they are assigned to
+}
+
+enum ProjectRole {
+  LEAD
+  CONTRIBUTOR
+  VIEWER
+}
+
+enum CompanyStatus {
+  PROSPECT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum BusinessUnitType {
+  DIVISION
+  SUB_BRAND
+  REGION
+  PRODUCT_LINE
+  OTHER
+}
+
+enum Sector {
+  PHYSICAL_GOODS
+  ECOMMERCE
+  MARKETPLACE
+  DIGITAL_PRODUCT
+  SAAS
+  SERVICES
+  COACHING_EDUCATION
+  MANUFACTURING
+  LOCAL_BUSINESS
+  CRYPTO_BLOCKCHAIN
+  OTHER
+}
+
+enum BusinessStage {
+  IDEA
+  PRE_LAUNCH
+  LAUNCHED
+  GROWTH
+  MATURE
+  TURNAROUND
+}
+
+enum ProjectStatus {
+  DRAFT
+  DISCOVERY
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum OfferingType {
+  PHYSICAL_PRODUCT
+  DIGITAL_PRODUCT
+  SOFTWARE
+  SERVICE
+  SUBSCRIPTION
+  PROGRAM
+  BUNDLE
+  TOKEN_PROTOCOL
+  OTHER
+}
+
+enum OfferingStage {
+  CONCEPT
+  DEVELOPMENT
+  LAUNCHING
+  LIVE
+  IMPROVING
+  SUNSET
+}
+
+enum CampaignObjective {
+  AWARENESS
+  CONSIDERATION
+  LEADS
+  CONVERSIONS
+  RETENTION
+  LAUNCH
+  COMMUNITY
+  OTHER
+}
+
+enum CampaignStatus {
+  PLANNING
+  READY
+  LIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskType {
+  RESEARCH
+  DECISION
+  CONTENT
+  CREATIVE
+  CAMPAIGN
+  APPROVAL
+  DELIVERABLE
+  ADMIN
+  OTHER
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  WAITING_CLIENT
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum DiscoveryCategory {
+  BACKGROUND
+  GOALS_CONSTRAINTS
+  RESEARCH_ASSETS
+  COMPETITION_BUYERS
+  TEAM_ACCESS_TOOLS
+  OPEN_QUESTIONS
+  SECTOR_SPECIFIC
+}
+
+enum EvidenceClassification {
+  CONFIRMED_CLIENT
+  PUBLIC_RESEARCH
+  TEAM_ASSUMPTION
+  OPEN_QUESTION
+}
+
+enum DiscoveryEntryStatus {
+  ACTIVE
+  VALIDATED
+  DISPROVEN
+  OPEN
+  ANSWERED
+  ARCHIVED
+}
+
+enum ChecklistItemStatus {
+  MISSING
+  REQUESTED
+  IN_PROGRESS
+  RECEIVED
+  VERIFIED
+  NOT_APPLICABLE
+}
+
+enum EvidenceConfidence {
+  HIGH
+  MEDIUM
+  LOW
+  UNVERIFIED
+}
+
+enum IntelligenceArea {
+  MARKET_DEMAND
+  COMPETITION
+  PRODUCT_VALUE
+  BUSINESS_MODEL
+  ONLINE_REPUTATION
+  DISTRIBUTION_RETENTION
+  RISKS_BARRIERS
+  SECTOR_ASSESSMENT
+}
+
+enum IntelligenceSourceType {
+  CONFIRMED_CLIENT
+  PUBLIC_RESEARCH
+  TEAM_ASSUMPTION
+  CONNECTED_ACCOUNT
+}
+
+enum AuditDimension {
+  WEBSITE_UX
+  SEO_SEARCH
+  BRAND_MESSAGING
+  REVIEWS_REPUTATION
+  SOCIAL_COMMUNITY
+  LISTINGS_DEMAND
+  COMPETITOR_VISIBILITY
+}
+
+enum AuditFindingStatus {
+  VERIFIED
+  MISSING
+  INACCESSIBLE
+  UNVERIFIABLE
+}
+
+enum AuditSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum StrategyPillar {
+  TARGET_SEGMENTS
+  POSITIONING_VALUE_PROP
+  OFFER_STRUCTURE
+  MESSAGING_VOICE
+  CUSTOMER_JOURNEY
+  GO_TO_MARKET
+  GROWTH_EXPANSION
+  RISKS_VALIDATION
+}
+
+enum StrategyItemStatus {
+  DRAFT
+  PROPOSED
+  APPROVED
+  IN_EXECUTION
+  RETIRED
+}
+
+enum WorkflowPhase {
+  DISCOVERY
+  RESEARCH
+  STRATEGY
+  PRODUCTION
+  APPROVAL
+  EXECUTION
+  MEASUREMENT
+  ITERATION
+}
+
+enum MilestoneStatus {
+  PLANNED
+  IN_PROGRESS
+  AT_RISK
+  COMPLETED
+}
+
+enum DecisionStatus {
+  PROPOSED
+  APPROVED
+  REVISED
+  SUPERSEDED
+}
+
+enum ApprovalEntityType {
+  STRATEGY
+  ROADMAP
+  BUDGET
+  CONTENT
+  DELIVERABLE
+  CAMPAIGN
+  OTHER
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum BudgetScenarioType {
+  MINIMUM_VIABLE
+  RECOMMENDED
+  GROWTH
+  CUSTOM
+}
+
+enum BudgetCategory {
+  MEDIA
+  CONTENT_CREATIVE
+  TECHNOLOGY
+  RESEARCH
+  VENDORS
+  DISTRIBUTION
+  OTHER
+}
+
+enum BudgetFrequency {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+}
+
+enum AiProviderType {
+  DEEPSEEK
+  OPENROUTER
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  OLLAMA
+  CUSTOM_OPENAI
+}
+
+enum PromptCategory {
+  RESEARCH
+  ANALYSIS
+  WRITING
+  PLANNING
+  REPORTING
+  CUSTOM
+}
+
+enum AiRunStatus {
+  COMPLETED
+  FAILED
+}
+
+enum CredentialScope {
+  AGENCY
+  COMPANY
+  PROJECT
+}
+
+// ---------------------------------------------------------------------------
+// Users & membership
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String
+  platformRole PlatformRole @default(MEMBER)
+  isActive     Boolean      @default(true)
+  /// Incremented on password change / deactivation to invalidate issued tokens
+  tokenVersion Int          @default(0)
+  lastLoginAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  companyMemberships     CompanyMember[]
+  projectMemberships     ProjectMember[]
+  assignedTasks          Task[]                   @relation("TaskAssignee")
+  ownedDiscoveryEntries  DiscoveryEntry[]         @relation("DiscoveryEntryOwner")
+  ownedChecklistItems    DiscoveryChecklistItem[] @relation("DiscoveryChecklistOwner")
+  ownedMilestones        Milestone[]              @relation("MilestoneOwner")
+  decidedDecisions       ProjectDecision[]        @relation("DecisionActor")
+}
+
+model CompanyMember {
+  id        String      @id @default(cuid())
+  companyId String
+  userId    String
+  role      CompanyRole @default(CONTRIBUTOR)
+  createdAt DateTime    @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+}
+
+model ProjectMember {
+  id        String      @id @default(cuid())
+  companyId String
+  projectId String
+  userId    String
+  role      ProjectRole @default(CONTRIBUTOR)
+  createdAt DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@index([companyId, userId])
+}
+
+// ---------------------------------------------------------------------------
+// Hierarchy
+// ---------------------------------------------------------------------------
+
+model Company {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  legalName    String?
+  website      String?
+  industry     String?
+  headquarters String?
+  description  String?       @db.Text
+  /// string[]
+  markets      Json?
+  /// string[]
+  locations    Json?
+  /// string[]
+  goals        Json?
+  /// { name, description }[]
+  audiences    Json?
+  /// { name, website, notes }[]
+  competitors  Json?
+  /// { voice, tone, colors[], typography, dos[], donts[], assetsUrl, notes }
+  brandGuidelines Json?
+  status       CompanyStatus @default(ACTIVE)
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  members            CompanyMember[]
+  businessUnits      BusinessUnit[]
+  projects           Project[]
+  offerings          Offering[]
+  campaigns          Campaign[]
+  tasks              Task[]
+  discoveryEntries       DiscoveryEntry[]
+  discoveryChecklist     DiscoveryChecklistItem[]
+  intelligenceAssessment IntelligenceAssessment[]
+  intelligenceItems      IntelligenceItem[]
+  presenceAudits         PresenceAudit[]
+  auditFindings          PresenceAuditFinding[]
+  strategyWorkspaces     StrategyWorkspace[]
+  strategyItems          StrategyRecommendation[]
+  milestones             Milestone[]
+  decisions              ProjectDecision[]
+  approvals              ClientApproval[]
+  budgetScenarios        BudgetScenario[]
+  budgetLineItems        BudgetLineItem[]
+  credentials            CredentialSecret[]
+
+  @@index([status])
+}
+
+model BusinessUnit {
+  id          String           @id @default(cuid())
+  companyId   String
+  name        String
+  type        BusinessUnitType @default(DIVISION)
+  description String?          @db.Text
+  /// string[]
+  markets     Json?
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  projects Project[]
+
+  @@unique([companyId, name])
+}
+
+model Project {
+  id               String         @id @default(cuid())
+  companyId        String
+  businessUnitId   String?
+  name             String
+  code             String?        @db.VarChar(32)
+  sector           Sector
+  /// string[] e.g. ["B2B","B2C"]
+  customerModels   Json
+  stage            BusinessStage  @default(LAUNCHED)
+  objective        String         @db.Text
+  scope            String?        @db.Text
+  /// { metric, value, unit, asOf, source }[]
+  baseline         Json?
+  startDate        DateTime?
+  endDate          DateTime?
+  status           ProjectStatus  @default(DISCOVERY)
+  /// Adaptive intake answers: { [sectionKey]: { [fieldKey]: value } }
+  intake           Json?
+  /// Per-field epistemic metadata: { ["section.field"]: { classification, sourceLabel, sourceUrl, checkedAt } }
+  intakeMeta       Json?
+  intakeCompletion Int            @default(0)
+  intakeVersion    Int            @default(1)
+  createdById      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  company            Company                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  businessUnit       BusinessUnit?            @relation(fields: [businessUnitId], references: [id], onDelete: SetNull)
+  members            ProjectMember[]
+  offerings          Offering[]
+  campaigns          Campaign[]
+  tasks              Task[]
+  discoveryEntries       DiscoveryEntry[]
+  discoveryChecklist     DiscoveryChecklistItem[]
+  intelligenceAssessment IntelligenceAssessment?
+  intelligenceItems      IntelligenceItem[]
+  presenceAudit          PresenceAudit?
+  auditFindings          PresenceAuditFinding[]
+  strategyWorkspace      StrategyWorkspace?
+  strategyItems          StrategyRecommendation[]
+  milestones             Milestone[]
+  decisions              ProjectDecision[]
+  approvals              ClientApproval[]
+  budgetScenarios        BudgetScenario[]
+  budgetLineItems        BudgetLineItem[]
+  aiRuns                 AiRun[]
+  credentials            CredentialSecret[]
+
+  @@unique([companyId, code])
+  @@index([companyId, status])
+  @@index([businessUnitId])
+}
+
+model Offering {
+  id               String        @id @default(cuid())
+  companyId        String
+  projectId        String
+  name             String
+  type             OfferingType
+  stage            OfferingStage @default(LIVE)
+  description      String?       @db.Text
+  valueProposition String?       @db.Text
+  targetAudience   String?       @db.Text
+  pricingNotes     String?
+  priceAmount      Decimal?      @db.Decimal(14, 2)
+  currency         String?       @db.VarChar(3)
+  /// Sector-specific attributes, validated against the sector definition
+  attributes       Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  campaigns Campaign[]
+  tasks     Task[]
+
+  @@index([companyId])
+  @@index([projectId])
+}
+
+model Campaign {
+  id           String            @id @default(cuid())
+  companyId    String
+  projectId    String
+  offeringId   String?
+  name         String
+  objective    CampaignObjective @default(AWARENESS)
+  /// string[]
+  channels     Json
+  audience     String?           @db.Text
+  keyMessage   String?           @db.Text
+  /// string[]
+  kpis         Json?
+  status       CampaignStatus    @default(PLANNING)
+  startDate    DateTime?
+  endDate      DateTime?
+  budgetAmount Decimal?          @db.Decimal(14, 2)
+  currency     String?           @db.VarChar(3)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  offering Offering? @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  tasks    Task[]
+
+  @@index([companyId])
+  @@index([projectId, status])
+  @@index([offeringId])
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  companyId   String
+  projectId   String
+  milestoneId String?
+  offeringId  String?
+  campaignId  String?
+  title       String
+  description String?      @db.Text
+  blockerNote String?      @db.Text
+  type        TaskType     @default(OTHER)
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  assigneeId  String?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestone    Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  offering     Offering?        @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  campaign     Campaign?        @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  assignee     User?            @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  dependencies TaskDependency[] @relation("DependentTask")
+  dependents   TaskDependency[] @relation("DependencyBlocker")
+
+  @@index([companyId])
+  @@index([projectId, status])
+  @@index([milestoneId])
+  @@index([campaignId])
+  @@index([offeringId])
+  @@index([assigneeId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Module 2: Project Setup & Discovery
+// ---------------------------------------------------------------------------
+
+model DiscoveryEntry {
+  id             String                 @id @default(cuid())
+  companyId      String
+  projectId      String
+  classification EvidenceClassification
+  category       DiscoveryCategory      @default(BACKGROUND)
+  status         DiscoveryEntryStatus   @default(ACTIVE)
+  title          String                 @db.VarChar(200)
+  content        String                 @db.Text
+  sourceLabel    String?                @db.VarChar(300)
+  sourceUrl      String?                @db.VarChar(1000)
+  checkedAt      DateTime?
+  confidence     EvidenceConfidence     @default(MEDIUM)
+  resolution     String?                @db.Text
+  ownerId        String?
+  createdById    String?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User?   @relation("DiscoveryEntryOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([projectId, classification])
+  @@index([projectId, category])
+}
+
+model DiscoveryChecklistItem {
+  id          String              @id @default(cuid())
+  companyId   String
+  projectId   String
+  category    DiscoveryCategory
+  title       String              @db.VarChar(240)
+  description String?             @db.Text
+  status      ChecklistItemStatus @default(MISSING)
+  priority    TaskPriority        @default(HIGH)
+  sourceType  String?             @db.VarChar(40)
+  fieldRef    String?             @db.VarChar(120)
+  evidenceUrl String?             @db.VarChar(1000)
+  notes       String?             @db.Text
+  ownerId     String?
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User?   @relation("DiscoveryChecklistOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([projectId, status])
+  @@index([projectId, category])
+}
+
+// ---------------------------------------------------------------------------
+// Module 3: Business, Market & Product Intelligence
+// ---------------------------------------------------------------------------
+
+model IntelligenceAssessment {
+  id                   String   @id @default(cuid())
+  companyId            String
+  projectId            String   @unique
+  executiveSummary     String?  @db.Text
+  /// Sector-specific 360 assessment answers
+  sectorFocusAnswers   Json?
+  nonAdvisoryConfirmed Boolean  @default(false)
+  updatedById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model IntelligenceItem {
+  id            String                 @id @default(cuid())
+  companyId     String
+  projectId     String
+  area          IntelligenceArea
+  title         String                 @db.VarChar(200)
+  summary       String                 @db.Text
+  keyFindings   Json?
+  opportunities Json?
+  risks         Json?
+  sourceType    IntelligenceSourceType @default(PUBLIC_RESEARCH)
+  sourceLabel   String?                @db.VarChar(300)
+  sourceUrl     String?                @db.VarChar(1000)
+  checkedAt     DateTime?
+  confidence    EvidenceConfidence     @default(MEDIUM)
+  isUncertain   Boolean                @default(false)
+  createdById   String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([projectId, area])
+}
+
+// ---------------------------------------------------------------------------
+// Module 4: Online Presence & Product Health Audit
+// ---------------------------------------------------------------------------
+
+model PresenceAudit {
+  id              String    @id @default(cuid())
+  companyId       String
+  projectId       String    @unique
+  overallSummary  String?   @db.Text
+  scoringNotes    String?   @db.Text
+  overallScore    Int?
+  dimensionScores Json?
+  checkedAt       DateTime?
+  updatedById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model PresenceAuditFinding {
+  id                String             @id @default(cuid())
+  companyId         String
+  projectId         String
+  dimension         AuditDimension
+  status            AuditFindingStatus @default(VERIFIED)
+  score             Int?
+  scoringCriteria   String?            @db.VarChar(500)
+  title             String             @db.VarChar(200)
+  finding           String             @db.Text
+  evidenceUrl       String?            @db.VarChar(1000)
+  checkedAt         DateTime?
+  confidence        EvidenceConfidence @default(MEDIUM)
+  severity          AuditSeverity      @default(MEDIUM)
+  recommendedAction String?            @db.Text
+  createdById       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([projectId, dimension])
+}
+
+// ---------------------------------------------------------------------------
+// Module 5: Strategy & Product Framing
+// ---------------------------------------------------------------------------
+
+model StrategyWorkspace {
+  id                   String   @id @default(cuid())
+  companyId            String
+  projectId            String   @unique
+  positioningStatement String?  @db.Text
+  valueProposition     String?  @db.Text
+  /// { primaryMessage, proofPoints[], brandVoice, principles[] }
+  messagingHierarchy   Json?
+  /// { coreOffer, packagingNotes, pricingApproach }
+  offerPackaging       Json?
+  /// { awareness, consideration, conversion, retention, referral }
+  customerJourney      Json?
+  gtmApproach          String?  @db.Text
+  /// { strengths[], weaknesses[], opportunities[], threats[] }
+  swot                 Json?
+  /// { stages: { stage, goal, bottleneck, action }[] }
+  funnelAnalysis       Json?
+  /// { entries: { competitor, positioning, strength, gap }[] }
+  competitorMapping    Json?
+  updatedById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model StrategyRecommendation {
+  id                   String             @id @default(cuid())
+  companyId            String
+  projectId            String
+  pillar               StrategyPillar
+  title                String             @db.VarChar(200)
+  recommendation       String             @db.Text
+  whyRecommended       String             @db.Text
+  supportingEvidence   String?            @db.Text
+  assumptionsRemaining String?            @db.Text
+  successMeasures      String?            @db.Text
+  priority             TaskPriority       @default(MEDIUM)
+  status               StrategyItemStatus @default(DRAFT)
+  createdById          String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([projectId, pillar])
+}
+
+// ---------------------------------------------------------------------------
+// Module 6 (Extended): Milestones, Task Dependencies, Decisions, Approvals, Templates
+// ---------------------------------------------------------------------------
+
+model Milestone {
+  id          String          @id @default(cuid())
+  companyId   String
+  projectId   String
+  phase       WorkflowPhase   @default(EXECUTION)
+  title       String          @db.VarChar(200)
+  description String?         @db.Text
+  status      MilestoneStatus @default(PLANNED)
+  priority    TaskPriority    @default(MEDIUM)
+  startDate   DateTime?
+  dueDate     DateTime?
+  ownerId     String?
+  sortOrder   Int             @default(0)
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User?   @relation("MilestoneOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  tasks   Task[]
+
+  @@index([companyId])
+  @@index([projectId, phase])
+}
+
+model TaskDependency {
+  id              String   @id @default(cuid())
+  companyId       String
+  projectId       String
+  taskId          String
+  dependsOnTaskId String
+  createdAt       DateTime @default(now())
+
+  task          Task @relation("DependentTask", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOnTask Task @relation("DependencyBlocker", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, dependsOnTaskId])
+  @@index([projectId])
+}
+
+model ProjectDecision {
+  id           String         @id @default(cuid())
+  companyId    String
+  projectId    String
+  title        String         @db.VarChar(200)
+  context      String         @db.Text
+  decisionMade String         @db.Text
+  rationale    String?        @db.Text
+  alternatives String?        @db.Text
+  impact       String?        @db.Text
+  status       DecisionStatus @default(APPROVED)
+  decidedById  String?
+  decidedAt    DateTime       @default(now())
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  decidedBy User?   @relation("DecisionActor", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([projectId, status])
+}
+
+model ClientApproval {
+  id             String             @id @default(cuid())
+  companyId      String
+  projectId      String
+  entityType     ApprovalEntityType @default(DELIVERABLE)
+  entityId       String?
+  title          String             @db.VarChar(200)
+  summary        String?            @db.Text
+  status         ApprovalStatus     @default(PENDING)
+  clientContact  String?            @db.VarChar(160)
+  clientFeedback String?            @db.Text
+  requestedById  String?
+  decidedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([projectId, status])
+}
+
+model WorkflowTemplate {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(160)
+  description String?  @db.Text
+  sector      Sector?
+  isSystem    Boolean  @default(false)
+  /// { milestones: [{ phase, title, description?, offsetDays? }], tasks: [{ title, type, priority, milestoneIndex?, offsetDays? }] }
+  definition  Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Module 7: Budget Planning & Scenarios
+// ---------------------------------------------------------------------------
+
+model BudgetScenario {
+  id                  String             @id @default(cuid())
+  companyId           String
+  projectId           String
+  name                String             @db.VarChar(160)
+  type                BudgetScenarioType @default(RECOMMENDED)
+  currency            String             @default("USD") @db.VarChar(3)
+  timelineLabel       String?            @db.VarChar(120)
+  isSelected          Boolean            @default(false)
+  assumptions         String?            @db.Text
+  activitiesSummary   String?            @db.Text
+  measurementApproach String?            @db.Text
+  notes               String?            @db.Text
+  createdById         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lineItems BudgetLineItem[]
+
+  @@index([companyId])
+  @@index([projectId])
+}
+
+model BudgetLineItem {
+  id             String          @id @default(cuid())
+  companyId      String
+  projectId      String
+  scenarioId     String
+  category       BudgetCategory
+  title          String          @db.VarChar(200)
+  description    String?         @db.Text
+  amount         Decimal         @db.Decimal(14, 2)
+  frequency      BudgetFrequency @default(ONE_TIME)
+  durationMonths Int             @default(1)
+  isEstimate     Boolean         @default(true)
+  notes          String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  company  Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scenario BudgetScenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([scenarioId])
+}
+
+// ---------------------------------------------------------------------------
+// Module 13: Private Internal AI Workspace
+// ---------------------------------------------------------------------------
+
+model AiProviderConfig {
+  id              String         @id @default(cuid())
+  name            String         @db.VarChar(120)
+  providerType    AiProviderType
+  baseUrl         String?        @db.VarChar(500)
+  defaultModel    String         @db.VarChar(120)
+  availableModels Json
+  encryptedApiKey String?        @db.Text
+  keyHint         String?        @db.VarChar(32)
+  isFreeTier      Boolean        @default(false)
+  priorityOrder   Int            @default(10)
+  isEnabled       Boolean        @default(true)
+  notes           String?        @db.Text
+  createdById     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model PromptTemplate {
+  id                 String         @id @default(cuid())
+  companyId          String?
+  projectId          String?
+  title              String         @db.VarChar(160)
+  category           PromptCategory @default(ANALYSIS)
+  description        String?        @db.VarChar(400)
+  systemPrompt       String?        @db.Text
+  userPromptTemplate String         @db.Text
+  preferredModel     String?        @db.VarChar(120)
+  isSystem           Boolean        @default(false)
+  createdById        String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([companyId, projectId])
+  @@index([category])
+}
+
+model AiRun {
+  id                       String      @id @default(cuid())
+  companyId                String?
+  projectId                String?
+  actorId                  String?
+  actorName                String?     @db.VarChar(160)
+  providerId               String?
+  providerName             String      @db.VarChar(120)
+  modelName                String      @db.VarChar(120)
+  promptTemplateId         String?
+  taskTitle                String      @db.VarChar(200)
+  userPrompt               String      @db.Text
+  usedProjectKnowledge     Boolean     @default(false)
+  projectKnowledgeSections Json?
+  suppliedSources          Json?
+  usedExternalResearch     Boolean     @default(false)
+  outputText               String      @db.LongText
+  status                   AiRunStatus @default(COMPLETED)
+  errorMessage             String?     @db.Text
+  latencyMs                Int?
+  tokenUsage               Json?
+  createdAt                DateTime    @default(now())
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Module 17 (Extended): Encrypted Credential Vault
+// ---------------------------------------------------------------------------
+
+model CredentialSecret {
+  id                String          @id @default(cuid())
+  scope             CredentialScope @default(PROJECT)
+  companyId         String?
+  projectId         String?
+  provider          String          @db.VarChar(80)
+  label             String          @db.VarChar(160)
+  accountIdentifier String?         @db.VarChar(200)
+  permissionsNote   String?         @db.Text
+  encryptedSecret   String          @db.Text
+  secretHint        String          @db.VarChar(32)
+  isActive          Boolean         @default(true)
+  lastVerifiedAt    DateTime?
+  createdById       String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([scope])
+  @@index([companyId])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Audit trail (no foreign keys on purpose: history survives deletions)
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String?
+  projectId  String?
+  actorId    String?
+  actorName  String?
+  action     String   @db.VarChar(40)
+  entityType String   @db.VarChar(40)
+  entityId   String
+  summary    String?  @db.VarChar(500)
+  changes    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([entityType, entityId])
+}
