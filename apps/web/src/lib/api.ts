@@ -14,7 +14,13 @@ import type {
   CompanyMemberItem,
   CompanySummary,
   CompanyTree,
+  ConnectorsOverviewResponse,
+  ConnectorsPresetsResponse,
   CredentialSecretItem,
+  ProjectWebsiteConnectionItem,
+  RemoteBlogSnapshotItem,
+  WebsiteConnectionSummary,
+  WebsiteLinkCheckItem,
   DashboardResponse,
   DirectoryUser,
   DiscoveryChecklistItem,
@@ -488,4 +494,47 @@ export const credentialsApi = {
     }),
   removeCompany: (companyId: string, id: string) =>
     apiFetch<{ ok: boolean }>(`/credentials/companies/${companyId}/${id}`, { method: 'DELETE' }),
+};
+
+export const connectorsApi = {
+  presets: () => apiFetch<ConnectorsPresetsResponse>('/connectors/presets'),
+  listAccessible: () => apiFetch<WebsiteConnectionSummary[]>('/connectors'),
+  listForProject: (projectId: string) => apiFetch<ConnectorsOverviewResponse>(`/projects/${projectId}/connectors`),
+  create: (projectId: string, payload: Record<string, unknown>) =>
+    apiFetch<ProjectWebsiteConnectionItem>(`/projects/${projectId}/connectors`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  update: (projectId: string, id: string, payload: Record<string, unknown>) =>
+    apiFetch<ProjectWebsiteConnectionItem>(`/projects/${projectId}/connectors/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  remove: (projectId: string, id: string) =>
+    apiFetch<{ ok: boolean }>(`/projects/${projectId}/connectors/${id}`, { method: 'DELETE' }),
+  test: (projectId: string, id: string) =>
+    apiFetch<{ connection: ProjectWebsiteConnectionItem; snapshot: Record<string, unknown> }>(
+      `/projects/${projectId}/connectors/${id}/test`,
+      { method: 'POST' },
+    ),
+  syncContent: (projectId: string, id: string) =>
+    apiFetch<{ syncedCount: number; pulledAdmin: boolean; errors: string[]; posts: RemoteBlogSnapshotItem[] }>(
+      `/projects/${projectId}/connectors/${id}/sync-content`,
+      { method: 'POST' },
+    ),
+  verifyLinks: (projectId: string, id: string, payload?: { recordAuditFindings?: boolean; maxPostsToCheck?: number }) =>
+    apiFetch<{ totalChecked: number; brokenCount: number; issueCount: number; checks: WebsiteLinkCheckItem[] }>(
+      `/projects/${projectId}/connectors/${id}/verify-links`,
+      { method: 'POST', body: JSON.stringify(payload ?? {}) },
+    ),
+  publishBlog: (projectId: string, id: string, payload: Record<string, unknown>) =>
+    apiFetch<{ ok: boolean; mode: string; endpoint: string; slug?: string; remoteResponse: unknown }>(
+      `/projects/${projectId}/connectors/${id}/publish-blog`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+  runBookStudio: (projectId: string, id: string, payload: Record<string, unknown>) =>
+    apiFetch<{ ok: boolean; action: string; remoteResponse: unknown }>(
+      `/projects/${projectId}/connectors/${id}/book-studio`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
 };

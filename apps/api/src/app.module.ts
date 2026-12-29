@@ -12,6 +12,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { CompaniesModule } from './companies/companies.module';
+import { ConnectorsModule } from './connectors/connectors.module';
 import { validateEnv } from './config/env';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DiscoveryModule } from './discovery/discovery.module';
@@ -58,6 +59,7 @@ import { UsersModule } from './users/users.module';
     RoadmapModule,
     BudgetsModule,
     AiModule,
+    ConnectorsModule,
     DashboardModule,
   ],
   controllers: [HealthController],

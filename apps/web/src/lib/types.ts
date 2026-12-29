@@ -136,6 +136,14 @@ export type AiProviderType = 'DEEPSEEK' | 'OPENROUTER' | 'OPENAI' | 'ANTHROPIC' 
 export type PromptCategory = 'RESEARCH' | 'ANALYSIS' | 'WRITING' | 'PLANNING' | 'REPORTING' | 'CUSTOM';
 export type AiRunStatus = 'COMPLETED' | 'FAILED';
 export type CredentialScope = 'AGENCY' | 'COMPANY' | 'PROJECT';
+export type WebsitePlatformType =
+  | 'AVORA_BANK'
+  | 'AVORA_INNOVATIONS'
+  | 'DITYA_GROUP'
+  | 'GBN_CIRCLE'
+  | 'AVORA_LIBRARY'
+  | 'GENERIC_REST';
+export type WebsiteSyncStatus = 'UNCONFIGURED' | 'CONNECTED' | 'AUTH_REQUIRED' | 'DEGRADED' | 'ERROR';
 
 export interface AuthUser {
   id: string;
@@ -243,6 +251,8 @@ export interface EnumsResponse {
   budgetFrequency: BudgetFrequency[];
   aiProviderType: AiProviderType[];
   promptCategory: PromptCategory[];
+  websitePlatformType?: WebsitePlatformType[];
+  websiteSyncStatus?: WebsiteSyncStatus[];
   customerModels: string[];
   channels: string[];
 }
@@ -421,6 +431,7 @@ export interface ProjectDetail {
     budgetScenarios?: number;
     aiRuns?: number;
     credentials?: number;
+    websiteConnections?: number;
   };
   sectorInfo: {
     key: Sector;
@@ -948,4 +959,170 @@ export interface CredentialSecretItem {
   isActive: boolean;
   lastVerifiedAt: string | null;
   createdAt: string;
+}
+
+export interface BenchmarkCriterion {
+  key: string;
+  label: string;
+  description: string;
+  benchmarkStandard: string;
+}
+
+export interface BenchmarkCheckResult {
+  criterionKey: string;
+  label: string;
+  status: 'PASS' | 'PARTIAL' | 'GAP';
+  note: string;
+}
+
+export interface PlatformPreset {
+  platformType: WebsitePlatformType;
+  label: string;
+  domain: string;
+  defaultSiteUrl: string;
+  defaultApiBaseUrl: string;
+  defaultBlogBasePath: string;
+  trailingSlash: boolean;
+  isBenchmark: boolean;
+  authType: 'BEARER_JWT' | 'COOKIE_LOGIN' | 'API_KEY' | 'NONE';
+  loginPath: string | null;
+  authCookieName: string | null;
+  gitInfo: {
+    repoFolder: string;
+    remoteUrl: string;
+    branch: string;
+    localSha: string | null;
+    remoteSha: string | null;
+    aheadBehindNote: string;
+  };
+  endpoints: {
+    publicBlogs: string;
+    publicBlogFallback?: string;
+    adminBlogsList: string;
+    adminBlogCreate: string;
+    aiAutoPublish: string;
+    qaStudio?: string;
+    scheduler?: string;
+    storiesList?: string;
+    aiBooksConfig?: string;
+    aiBooksGenerate?: string;
+    phpFallback?: string;
+  };
+  capabilities: {
+    supportsAiAutoPublish: boolean;
+    supportsQaStudio: boolean;
+    supportsScheduler: boolean;
+    supportsStories: boolean;
+    supportsAiBooks: boolean;
+    hasPhpFallback: boolean;
+  };
+  benchmarkChecks: BenchmarkCheckResult[];
+  benchmarkScore?: number | null;
+}
+
+export interface RemoteBlogSnapshotItem {
+  id: string;
+  remoteId: string | null;
+  sourceKind: 'BLOG' | 'STORY' | 'AI_DRAFT';
+  slug: string;
+  title: string;
+  category: string | null;
+  excerpt: string | null;
+  publicUrl: string;
+  isPublished: boolean;
+  isFeatured: boolean;
+  hasCoverImage: boolean;
+  urlCheckOk: boolean | null;
+  urlCheckStatus: number | null;
+  urlCheckError: string | null;
+  urlCheckedAt: string | null;
+  publishedAt: string | null;
+  syncedAt: string;
+}
+
+export interface WebsiteLinkCheckItem {
+  id?: string;
+  sourceType: string;
+  testedUrl: string;
+  expectedCanonical: string | null;
+  httpStatus: number | null;
+  finalUrl: string | null;
+  isRedirected: boolean;
+  isBroken: boolean;
+  isMismatched: boolean;
+  issueDetail: string | null;
+  checkedAt?: string;
+}
+
+export interface ProjectWebsiteConnectionItem {
+  id: string;
+  companyId: string;
+  projectId: string;
+  name: string;
+  platformType: WebsitePlatformType;
+  siteUrl: string;
+  apiBaseUrl: string;
+  blogBasePath: string;
+  trailingSlash: boolean;
+  isBenchmark: boolean;
+  authType: 'BEARER_JWT' | 'COOKIE_LOGIN' | 'API_KEY' | 'NONE';
+  loginPath: string | null;
+  authCookieName: string | null;
+  credentialId: string | null;
+  credential: {
+    id: string;
+    scope: CredentialScope;
+    provider: string;
+    label: string;
+    accountIdentifier: string | null;
+    secretHint: string;
+    isActive: boolean;
+  } | null;
+  status: WebsiteSyncStatus;
+  lastCheckedAt: string | null;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  lastHealthSnapshot: Record<string, unknown> | null;
+  isEnabled: boolean;
+  preset: PlatformPreset;
+  benchmarkScore: number | null;
+  blogPosts: RemoteBlogSnapshotItem[];
+  linkChecks: WebsiteLinkCheckItem[];
+  _count: { blogPosts: number; linkChecks: number };
+}
+
+export interface WebsiteConnectionSummary {
+  id: string;
+  companyId: string;
+  projectId: string;
+  name: string;
+  platformType: WebsitePlatformType;
+  siteUrl: string;
+  apiBaseUrl: string;
+  blogBasePath: string;
+  trailingSlash: boolean;
+  isBenchmark: boolean;
+  status: WebsiteSyncStatus;
+  lastCheckedAt: string | null;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  credential: { id: string; provider: string; label: string; secretHint: string } | null;
+  company: { id: string; name: string; slug: string };
+  project: { id: string; name: string; code: string | null; sector: Sector };
+  preset: PlatformPreset;
+  benchmarkScore: number | null;
+  issueCount: number;
+  _count: { blogPosts: number; linkChecks: number };
+}
+
+export interface ConnectorsOverviewResponse {
+  connections: ProjectWebsiteConnectionItem[];
+  canEdit: boolean;
+  canManage: boolean;
+  benchmarkCriteria: BenchmarkCriterion[];
+}
+
+export interface ConnectorsPresetsResponse {
+  benchmarkCriteria: BenchmarkCriterion[];
+  platforms: PlatformPreset[];
 }

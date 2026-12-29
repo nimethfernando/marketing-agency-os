@@ -17,6 +17,7 @@
     "db:migrate": "npm run db:migrate -w apps/api",
     "db:deploy": "npm run db:deploy -w apps/api",
     "db:seed": "npm run db:seed -w apps/api",
+    "db:seed:websites": "npm run db:seed:websites -w apps/api",
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
     "test": "npm test -w apps/api",
     "test:isolation": "npm run test:isolation -w apps/api"

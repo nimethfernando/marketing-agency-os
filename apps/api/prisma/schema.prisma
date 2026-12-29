@@ -353,6 +353,23 @@ enum CredentialScope {
   PROJECT
 }
 
+enum WebsitePlatformType {
+  AVORA_BANK
+  AVORA_INNOVATIONS
+  DITYA_GROUP
+  GBN_CIRCLE
+  AVORA_LIBRARY
+  GENERIC_REST
+}
+
+enum WebsiteSyncStatus {
+  UNCONFIGURED
+  CONNECTED
+  AUTH_REQUIRED
+  DEGRADED
+  ERROR
+}
+
 // ---------------------------------------------------------------------------
 // Users & membership
 // ---------------------------------------------------------------------------
@@ -459,6 +476,7 @@ model Company {
   budgetScenarios        BudgetScenario[]
   budgetLineItems        BudgetLineItem[]
   credentials            CredentialSecret[]
+  websiteConnections     WebsiteConnection[]
 
   @@index([status])
 }
@@ -529,6 +547,7 @@ model Project {
   budgetLineItems        BudgetLineItem[]
   aiRuns                 AiRun[]
   credentials            CredentialSecret[]
+  websiteConnections     WebsiteConnection[]
 
   @@unique([companyId, code])
   @@index([companyId, status])
@@ -1097,10 +1116,106 @@ model CredentialSecret {
 
   company Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
   project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  websiteConnections WebsiteConnection[]
 
   @@index([scope])
   @@index([companyId])
   @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Module 18 (Extended): Connected Websites, CMS/Blog Sync & Link Audits
+// ---------------------------------------------------------------------------
+
+model WebsiteConnection {
+  id                 String              @id @default(cuid())
+  companyId          String
+  projectId          String
+  name               String              @db.VarChar(160)
+  platformType       WebsitePlatformType
+  siteUrl            String              @db.VarChar(500)
+  apiBaseUrl         String              @db.VarChar(500)
+  blogBasePath       String              @default("/blog") @db.VarChar(60)
+  trailingSlash      Boolean             @default(false)
+  isBenchmark        Boolean             @default(false)
+  authType           String              @default("COOKIE_LOGIN") @db.VarChar(40)
+  loginPath          String?             @db.VarChar(200)
+  authCookieName     String?             @db.VarChar(80)
+  credentialId       String?
+  capabilities       Json?
+  benchmarkProfile   Json?
+  status             WebsiteSyncStatus   @default(UNCONFIGURED)
+  lastCheckedAt      DateTime?
+  lastSyncedAt       DateTime?
+  lastError          String?             @db.Text
+  lastHealthSnapshot Json?
+  isEnabled          Boolean             @default(true)
+  createdById        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  company    Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project    Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  credential CredentialSecret?    @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  blogPosts  RemoteBlogSnapshot[]
+  linkChecks WebsiteLinkCheck[]
+
+  @@index([companyId])
+  @@index([projectId])
+  @@index([credentialId])
+}
+
+model RemoteBlogSnapshot {
+  id             String    @id @default(cuid())
+  companyId      String
+  projectId      String
+  connectionId   String
+  remoteId       String?   @db.VarChar(160)
+  sourceKind     String    @default("BLOG") @db.VarChar(40)
+  slug           String    @db.VarChar(180)
+  title          String    @db.VarChar(300)
+  category       String?   @db.VarChar(100)
+  excerpt        String?   @db.Text
+  publicUrl      String    @db.VarChar(600)
+  isPublished    Boolean   @default(true)
+  isFeatured     Boolean   @default(false)
+  hasCoverImage  Boolean   @default(false)
+  urlCheckOk     Boolean?
+  urlCheckStatus Int?
+  urlCheckError  String?   @db.VarChar(300)
+  urlCheckedAt   DateTime?
+  publishedAt    DateTime?
+  syncedAt       DateTime  @default(now())
+  rawMeta        Json?
+
+  connection WebsiteConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@unique([connectionId, sourceKind, slug])
+  @@index([companyId])
+  @@index([projectId])
+}
+
+model WebsiteLinkCheck {
+  id                String   @id @default(cuid())
+  companyId         String
+  projectId         String
+  connectionId      String
+  sourceType        String   @db.VarChar(40)
+  testedUrl         String   @db.VarChar(600)
+  expectedCanonical String?  @db.VarChar(600)
+  httpStatus        Int?
+  finalUrl          String?  @db.VarChar(600)
+  isRedirected      Boolean  @default(false)
+  isBroken          Boolean  @default(false)
+  isMismatched      Boolean  @default(false)
+  issueDetail       String?  @db.Text
+  checkedAt         DateTime @default(now())
+
+  connection WebsiteConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId, checkedAt])
+  @@index([projectId])
+  @@index([companyId])
 }
 
 // ---------------------------------------------------------------------------

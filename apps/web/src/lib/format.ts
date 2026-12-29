@@ -54,6 +54,8 @@ export function statusTone(status: string): BadgeTone {
     case 'APPROVED':
     case 'IN_EXECUTION':
     case 'HIGH':
+    case 'CONNECTED':
+    case 'PASS':
       return 'green';
     case 'DISCOVERY':
     case 'IN_PROGRESS':
@@ -77,6 +79,8 @@ export function statusTone(status: string): BadgeTone {
     case 'CHANGES_REQUESTED':
     case 'MINIMUM_VIABLE':
     case 'MEDIUM':
+    case 'DEGRADED':
+    case 'PARTIAL':
       return 'amber';
     case 'BLOCKED':
     case 'URGENT':
@@ -87,6 +91,9 @@ export function statusTone(status: string): BadgeTone {
     case 'FAILED':
     case 'DISPROVEN':
     case 'UNVERIFIED':
+    case 'AUTH_REQUIRED':
+    case 'ERROR':
+    case 'GAP':
       return 'red';
     case 'CRYPTO_BLOCKCHAIN':
     case 'OPEN_QUESTION':

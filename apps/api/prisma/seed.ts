@@ -41,6 +41,7 @@ import bcrypt from 'bcryptjs';
 import { starterChecklistFor } from '../src/discovery/discovery-checklist';
 import { intakeProgress } from '../src/intake/intake.validator';
 import { buildIntakeSchema, INTAKE_VERSION, starterTasksFor } from '../src/intake/sectors';
+import { seedAvoraPortfolio } from './seed-websites';
 
 // Load apps/api/.env when invoked via `npm run db:seed` (tsx doesn't load .env automatically)
 try {
@@ -178,9 +179,12 @@ async function main() {
     return;
   }
 
+  const seededWebsites = await seedAvoraPortfolio(prisma, admin.id);
+  console.log(`Portfolio website workspaces ensured (${seededWebsites} created).`);
+
   const existingCompanies = await prisma.company.count();
-  if (existingCompanies > 0) {
-    console.log('Companies already exist; skipping demo seed.');
+  if (existingCompanies > seededWebsites) {
+    console.log('Existing companies already present; skipping generic Helios/Verve demo seed.');
     return;
   }
 

@@ -19,6 +19,7 @@ import {
   TasksTab,
 } from '@/components/project-tabs';
 import { BudgetsTab, RoadmapTab, StrategyTab } from '@/components/strategy-roadmap-budget-tabs';
+import { WebsiteConnectorTab } from '@/components/website-connector-tab';
 import { Badge, Card } from '@/components/ui';
 import { companiesApi, projectsApi } from '@/lib/api';
 import { formatEnum, statusTone } from '@/lib/format';
@@ -35,6 +36,7 @@ type Tab =
   | 'roadmap'
   | 'tasks'
   | 'budgets'
+  | 'websites'
   | 'ai'
   | 'members'
   | 'activity';
@@ -117,6 +119,7 @@ function ProjectDetailContent() {
     { key: 'roadmap', label: `Roadmap & Approvals (${project._count.milestones ?? 0})` },
     { key: 'tasks', label: `Tasks (${project._count.tasks})` },
     { key: 'budgets', label: `Budgets (${project._count.budgetScenarios ?? 0})` },
+    { key: 'websites', label: `Websites & CMS (${project._count.websiteConnections ?? 0})` },
     { key: 'ai', label: `AI (${project._count.aiRuns ?? 0})` },
     { key: 'members', label: 'Team & Vault' },
     { key: 'activity', label: 'Activity' },
@@ -217,6 +220,7 @@ function ProjectDetailContent() {
         {tab === 'roadmap' && <RoadmapTab project={project} />}
         {tab === 'tasks' && <TasksTab project={project} />}
         {tab === 'budgets' && <BudgetsTab project={project} />}
+        {tab === 'websites' && <WebsiteConnectorTab project={project} />}
         {tab === 'ai' && <AiWorkspacePanel projectId={project.id} />}
         {tab === 'members' && <ProjectMembersTab project={project} />}
         {tab === 'activity' && <ProjectActivityTab projectId={project.id} />}

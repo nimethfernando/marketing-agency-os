@@ -318,4 +318,59 @@ export class CredentialsService {
     }
     return out;
   }
+
+  /**
+   * Internal-only helper for Website Connections: fetches & decrypts a credential strictly scoped
+   * to the same companyId (never agency-wide or cross-company).
+   */
+  async getScopedDecryptedCredential(companyId: string, projectId: string, credentialId: string) {
+    const row = await this.prisma.credentialSecret.findFirst({
+      where: {
+        id: credentialId,
+        companyId,
+        isActive: true,
+        OR: [{ scope: CredentialScope.COMPANY }, { scope: CredentialScope.PROJECT, projectId }],
+      },
+    });
+    if (!row) {
+      throw new BadRequestException(
+        'Credential not found, inactive, or not isolated to this company/project workspace',
+      );
+    }
+    let plaintextSecret: string;
+    try {
+      plaintextSecret = this.crypto.decrypt(row.encryptedSecret);
+    } catch {
+      throw new BadRequestException('Stored credential could not be decrypted with current key');
+    }
+    return {
+      id: row.id,
+      scope: row.scope,
+      provider: row.provider,
+      label: row.label,
+      accountIdentifier: row.accountIdentifier,
+      secretHint: row.secretHint,
+      plaintextSecret,
+    };
+  }
+}
+
+export function parseCredentialLoginPayload(accountIdentifier: string | null | undefined, plaintextSecret: string) {
+  const trimmed = plaintextSecret.trim();
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      return {
+        email: typeof parsed.email === 'string' ? parsed.email.trim() : accountIdentifier?.trim() || undefined,
+        password: typeof parsed.password === 'string' ? parsed.password : undefined,
+        token: typeof parsed.token === 'string' ? parsed.token.trim() : undefined,
+      };
+    } catch {
+      // fall through as raw secret
+    }
+  }
+  if (accountIdentifier?.trim()) {
+    return { email: accountIdentifier.trim(), password: trimmed, token: trimmed };
+  }
+  return { token: trimmed };
 }

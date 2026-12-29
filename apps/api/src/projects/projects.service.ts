@@ -172,6 +172,7 @@ export class ProjectsService {
               budgetScenarios: true,
               aiRuns: true,
               credentials: true,
+              websiteConnections: true,
             },
           },
         },

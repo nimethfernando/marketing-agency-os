@@ -35,6 +35,8 @@ import {
   TaskPriority,
   TaskStatus,
   TaskType,
+  WebsitePlatformType,
+  WebsiteSyncStatus,
   WorkflowPhase,
 } from '@prisma/client';
 import { buildIntakeSchema, CHANNELS, CUSTOMER_MODELS, getSector, SECTORS, starterTasksFor } from '../intake/sectors';
@@ -81,6 +83,8 @@ export class MetaController {
       budgetFrequency: Object.values(BudgetFrequency),
       aiProviderType: Object.values(AiProviderType),
       promptCategory: Object.values(PromptCategory),
+      websitePlatformType: Object.values(WebsitePlatformType),
+      websiteSyncStatus: Object.values(WebsiteSyncStatus),
       customerModels: CUSTOMER_MODELS,
       channels: CHANNELS,
     };

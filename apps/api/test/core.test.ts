@@ -18,6 +18,7 @@ import {
   ProjectRole,
   Sector,
   TaskStatus,
+  WebsitePlatformType,
   WorkflowPhase,
 } from '@prisma/client';
 import { AccessService } from '../src/access/access.service';
@@ -26,7 +27,16 @@ import { AuditService } from '../src/audit/audit.service';
 import { AuditsService } from '../src/audits/audits.module';
 import { BudgetsService } from '../src/budgets/budgets.module';
 import { CampaignsService } from '../src/campaigns/campaigns.service';
+import { parseSafeHttpUrl } from '../src/common/url-safety';
 import { CompaniesService } from '../src/companies/companies.service';
+import { ConnectorsService } from '../src/connectors/connectors.service';
+import {
+  PLATFORM_PRESETS,
+  analyzeSitemapXml,
+  buildCanonicalBlogUrl,
+  computeBenchmarkScore,
+  stripAiMarkdownFormatting,
+} from '../src/connectors/platform-presets';
 import { DashboardService } from '../src/dashboard/dashboard.module';
 import { analyzeDiscoveryGaps, isFieldRefFilled, starterChecklistFor } from '../src/discovery/discovery-checklist';
 import { DiscoveryService } from '../src/discovery/discovery.service';
@@ -211,6 +221,8 @@ function makeInMemoryEnv() {
     },
   ];
   const credentialsList: Record<string, unknown>[] = [];
+  const websiteConnections: Record<string, unknown>[] = [];
+  const websiteLinkChecks: Record<string, unknown>[] = [];
   const auditLogs: Record<string, unknown>[] = [];
 
   const prisma = {
@@ -414,11 +426,77 @@ function makeInMemoryEnv() {
     credentialSecret: {
       findMany: async ({ where }: { where?: Record<string, unknown> }) =>
         credentialsList.filter((c) => (!where?.projectId || c.projectId === where.projectId) && (!where?.scope || c.scope === where.scope)),
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        credentialsList.find((c) => {
+          if (where.id && c.id !== where.id) return false;
+          if (where.companyId && c.companyId !== where.companyId) return false;
+          if (where.isActive !== undefined && c.isActive !== where.isActive) return false;
+          if (Array.isArray(where.OR)) {
+            return (where.OR as Record<string, unknown>[]).some(
+              (branch) =>
+                (!branch.scope || c.scope === branch.scope) &&
+                (!branch.projectId || c.projectId === branch.projectId),
+            );
+          }
+          return true;
+        }) ?? null,
       create: async ({ data, select }: { data: Record<string, unknown>; select?: Record<string, boolean> }) => {
-        const item = { id: `cred-${credentialsList.length + 1}`, ...data };
+        const item = { id: `cred-${credentialsList.length + 1}`, isActive: true, ...data };
         credentialsList.push(item);
         if (!select) return item;
         return Object.fromEntries(Object.entries(item).filter(([k]) => select[k]));
+      },
+    },
+    websiteConnection: {
+      findMany: async ({ where }: { where: Record<string, unknown> }) => {
+        const projectFilter = where.project as { OR?: Record<string, unknown>[] } | undefined;
+        let allowedProjectIds: Set<string> | null = null;
+        if (projectFilter?.OR) {
+          allowedProjectIds = new Set(
+            projects
+              .filter((p) => {
+                const isMember = projectMembers.some((m) => m.projectId === p.id && m.userId === 'u-maya');
+                const compMgr = companyMembers.some(
+                  (cm) => cm.companyId === p.companyId && cm.userId === 'u-maya' && (cm.role === 'OWNER' || cm.role === 'MANAGER'),
+                );
+                return (where.project && JSON.stringify(where.project).includes('u-maya') ? isMember || compMgr : true);
+              })
+              .map((p) => p.id),
+          );
+        }
+        return websiteConnections
+          .filter((w) => {
+            if (where.projectId && w.projectId !== where.projectId) return false;
+            if (where.companyId && w.companyId !== where.companyId) return false;
+            if (allowedProjectIds && !allowedProjectIds.has(w.projectId as string)) return false;
+            return true;
+          })
+          .map((w) => {
+            const comp = companies.find((c) => c.id === w.companyId)!;
+            const proj = projects.find((p) => p.id === w.projectId)!;
+            return {
+              ...w,
+              company: { id: comp.id, name: comp.name, slug: comp.slug },
+              project: { id: proj.id, name: proj.name, code: null, sector: proj.sector },
+              credential: null,
+              blogPosts: [],
+              linkChecks: [],
+              _count: { blogPosts: 0, linkChecks: 0 },
+            };
+          });
+      },
+      findFirst: async ({ where }: { where: { id: string; companyId: string; projectId: string } }) =>
+        websiteConnections.find((w) => w.id === where.id && w.companyId === where.companyId && w.projectId === where.projectId) ?? null,
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        const rec = { id: `wc-${websiteConnections.length + 1}`, ...data, credential: null };
+        websiteConnections.push(rec);
+        return rec;
+      },
+    },
+    websiteLinkCheck: {
+      groupBy: async () => [],
+      createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
+        for (const d of data) websiteLinkChecks.push(d);
       },
     },
     discoveryEntry: {
@@ -510,6 +588,19 @@ function makeInMemoryEnv() {
     budgets: new BudgetsService(prisma as any, access, audit),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ai: new AiService(prisma as any, access, audit, cryptoSvc, credentials),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    connectors: new ConnectorsService(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      prisma as any,
+      access,
+      audit,
+      credentials,
+      cryptoSvc,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      new AiService(prisma as any, access, audit, cryptoSvc, credentials),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      new AuditsService(prisma as any, access, audit),
+    ),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     dashboard: new DashboardService(prisma as any, access),
   };
@@ -855,4 +946,92 @@ test('credential vault encrypts/masks secrets, scrubs prompts, and hides AI prov
   assert.equal(adminProviders[0].keyHint, 'sk-...9999');
   assert.equal(memberProviders[0].keyHint, null);
   assert.equal(memberProviders[0].hasApiKey, true);
+});
+
+// ---------------------------------------------------------------------------
+// 5. Website Connectors, Avora Bank Benchmark & Ditya Group Slug Auditing
+// ---------------------------------------------------------------------------
+
+test('platform presets reflect Avora Bank benchmark standard, GBN /blogs prefix, and Avora Library AI Book Studio', () => {
+  const avoraBankScore = computeBenchmarkScore(PLATFORM_PRESETS.AVORA_BANK.benchmarkChecks);
+  assert.equal(avoraBankScore, 100);
+  assert.equal(PLATFORM_PRESETS.AVORA_BANK.isBenchmark, true);
+  assert.equal(PLATFORM_PRESETS.AVORA_BANK.authType, 'BEARER_JWT');
+
+  assert.equal(
+    buildCanonicalBlogUrl('https://gbncircle.com', PLATFORM_PRESETS.GBN_CIRCLE.defaultBlogBasePath, 'trust-network', false),
+    'https://gbncircle.com/blogs/trust-network',
+  );
+  assert.equal(
+    buildCanonicalBlogUrl('https://www.dityagroup.com', PLATFORM_PRESETS.DITYA_GROUP.defaultBlogBasePath, 'bay-leaf', true),
+    'https://www.dityagroup.com/blog/bay-leaf/',
+  );
+  assert.equal(PLATFORM_PRESETS.AVORA_LIBRARY.capabilities.supportsAiBooks, true);
+  assert.equal(
+    stripAiMarkdownFormatting('**Avora Headline** with `code` and __accent__'),
+    'Avora Headline with code and accent',
+  );
+});
+
+test('sitemap analyzer detects blog_ext_ leaks, /contact 404s, and trailing-slash mismatches', () => {
+  const dirtySitemap = `<?xml version="1.0" encoding="UTF-8"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://www.dityagroup.com/</loc></url>
+      <url><loc>https://www.dityagroup.com/blog/valid-post/</loc></url>
+      <url><loc>https://www.dityagroup.com/blog/missing-slash</loc></url>
+      <url><loc>https://www.dityagroup.com/blog_ext_my-post</loc></url>
+      <url><loc>https://www.dityagroup.com/contact</loc></url>
+    </urlset>`;
+  const analyzed = analyzeSitemapXml(dirtySitemap, true);
+  assert.equal(analyzed.filter((x) => x.issueType === 'OK').length, 2);
+  assert.ok(analyzed.some((x) => x.issueType === 'TRAILING_SLASH_MISMATCH' && x.url.endsWith('missing-slash')));
+  assert.ok(analyzed.some((x) => x.issueType === 'BLOG_EXT_LEAK'));
+  assert.ok(analyzed.some((x) => x.issueType === 'BROKEN_CONTACT_ROUTE'));
+
+  assert.throws(() => parseSafeHttpUrl('http://127.0.0.1:4000'), (e: unknown) => e instanceof BadRequestException);
+  assert.throws(() => parseSafeHttpUrl('http://localhost:3000'), (e: unknown) => e instanceof BadRequestException);
+});
+
+test('website connections enforce strict workspace & credential isolation across companies', async () => {
+  const env = makeInMemoryEnv();
+  const admin = env.users[0];
+  const maya = env.users[1];
+  const chloe = env.users[3];
+
+  const verveCred = await env.credentials.createProject(chloe, 'p-verve-v2', {
+    provider: 'GBN Circle Admin',
+    label: 'GBN Admin Session',
+    accountIdentifier: 'admin@example.com',
+    secret: 'SuperSecretPass!2026',
+  });
+
+  // Chloe creates Verve's WebsiteConnection with Verve's isolated credential
+  const verveConn = await env.connectors.create(chloe, 'p-verve-v2', {
+    name: 'GBN Circle CMS',
+    platformType: WebsitePlatformType.GBN_CIRCLE,
+    siteUrl: 'https://gbncircle.com',
+    credentialId: verveCred.id,
+  });
+  assert.equal(verveConn.companyId, 'c-verve');
+  assert.equal(verveConn.blogBasePath, '/blogs');
+
+  // Even platform ADMIN cannot bind Verve's Vault credential into Helios OEM!
+  await assert.rejects(
+    () =>
+      env.connectors.create(admin, 'p-hel-oem', {
+        name: 'Cross-Tenant Credential Abuse',
+        platformType: WebsitePlatformType.AVORA_INNOVATIONS,
+        siteUrl: 'https://avorainnovations.com',
+        credentialId: verveCred.id,
+      }),
+    (err: unknown) => err instanceof BadRequestException,
+  );
+
+  // Maya cannot see Verve's website connections in her accessible list or project endpoints
+  await assert.rejects(
+    () => env.connectors.listForProject(maya, 'p-verve-v2'),
+    (err: unknown) => err instanceof NotFoundException,
+  );
+  const mayaAccessible = await env.connectors.listAccessibleConnections(maya);
+  assert.equal(mayaAccessible.length, 0);
 });

@@ -1,10 +1,9 @@
-import dns from 'node:dns/promises';
-import net from 'node:net';
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
 import { AuditDimension, AuditFindingStatus, EvidenceConfidence, Prisma } from '@prisma/client';
 import { AccessService, atLeast } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, CurrentUser } from '../common/decorators';
+import { assertSafeResolvedHost, parseSafeHttpUrl } from '../common/url-safety';
 import { compact, diffChanges, toDate } from '../common/utils';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -14,23 +13,6 @@ import {
   UpdatePresenceAuditDto,
   CheckPublicUrlDto,
 } from './audits.dto';
-
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
-  }
-  if (net.isIPv6(ip)) {
-    const low = ip.toLowerCase();
-    return low === '::1' || low === '::' || low.startsWith('fe80:') || low.startsWith('fc') || low.startsWith('fd');
-  }
-  return true;
-}
 
 @Injectable()
 export class AuditsService {
@@ -223,25 +205,10 @@ export class AuditsService {
   /** Checks a publicly reachable URL (with SSRF guards) and extracts basic page metadata without guessing. */
   async checkPublicUrl(user: AuthUser, projectId: string, urlStr: string) {
     await this.access.requireProject(user, projectId, 'EDIT');
-    let parsed: URL;
-    try {
-      parsed = new URL(urlStr);
-    } catch {
-      throw new BadRequestException('Invalid URL');
-    }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      throw new BadRequestException('Only http(s) URLs are supported');
-    }
-    const host = parsed.hostname.toLowerCase();
-    if (host === 'localhost' || host.endsWith('.local') || (net.isIP(host) && isPrivateIp(host))) {
-      throw new BadRequestException('Private or local network URLs cannot be checked');
-    }
+    const parsed = parseSafeHttpUrl(urlStr);
 
     try {
-      const records = await dns.lookup(host, { all: true });
-      if (!records.length || records.some((r) => isPrivateIp(r.address))) {
-        throw new BadRequestException('Target host resolves to a restricted network address');
-      }
+      await assertSafeResolvedHost(parsed.hostname);
     } catch (err) {
       if (err instanceof BadRequestException) throw err;
       return {
@@ -405,5 +372,5 @@ export class AuditsController {
   }
 }
 
-@Module({ controllers: [AuditsController], providers: [AuditsService] })
+@Module({ controllers: [AuditsController], providers: [AuditsService], exports: [AuditsService] })
 export class AuditsModule {}
