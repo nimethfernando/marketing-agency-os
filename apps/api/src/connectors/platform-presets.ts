@@ -115,7 +115,7 @@ export const PLATFORM_PRESETS: Record<WebsitePlatformType, PlatformPreset> = {
     label: 'Avora Bank (Benchmark Standard)',
     domain: 'avorabank.com',
     defaultSiteUrl: 'https://avorabank.com',
-    defaultApiBaseUrl: 'https://avorabank.com',
+    defaultApiBaseUrl: 'https://digital-investment-wallet-platform.onrender.com',
     defaultBlogBasePath: '/blog',
     trailingSlash: true,
     isBenchmark: true,
@@ -181,6 +181,7 @@ export const PLATFORM_PRESETS: Record<WebsitePlatformType, PlatformPreset> = {
     },
     endpoints: {
       publicBlogs: '/api/blogs',
+      publicBlogFallback: '/api/admin/blogs',
       adminBlogsList: '/api/admin/blogs',
       adminBlogCreate: '/api/admin/ai/publish-blog',
       aiAutoPublish: '/api/admin/ai/quick-blog',
@@ -229,6 +230,7 @@ export const PLATFORM_PRESETS: Record<WebsitePlatformType, PlatformPreset> = {
     },
     endpoints: {
       publicBlogs: '/api/blogs',
+      publicBlogFallback: '/api/admin/blogs',
       adminBlogsList: '/api/admin/blogs',
       adminBlogCreate: '/api/admin/blogs',
       aiAutoPublish: '/api/admin/ai/one-click',
@@ -277,6 +279,7 @@ export const PLATFORM_PRESETS: Record<WebsitePlatformType, PlatformPreset> = {
     },
     endpoints: {
       publicBlogs: '/api/blogs',
+      publicBlogFallback: '/api/admin/blogs',
       adminBlogsList: '/api/admin/blogs',
       adminBlogCreate: '/api/admin/ai/publish-blog',
       aiAutoPublish: '/api/admin/ai/quick-publish',
@@ -377,6 +380,7 @@ export const PLATFORM_PRESETS: Record<WebsitePlatformType, PlatformPreset> = {
     },
     endpoints: {
       publicBlogs: '/api/blogs',
+      publicBlogFallback: '/api/admin/blogs',
       adminBlogsList: '/api/admin/blogs',
       adminBlogCreate: '/api/admin/blogs',
       aiAutoPublish: '/api/admin/blogs',
@@ -419,7 +423,11 @@ export interface SitemapAnalysisItem {
 }
 
 /** Parses sitemap.xml <loc> URLs and detects leaks & canonical trailing-slash mismatches (e.g. Ditya Group pitfalls). */
-export function analyzeSitemapXml(xml: string, trailingSlashExpected: boolean): SitemapAnalysisItem[] {
+export function analyzeSitemapXml(
+  xml: string,
+  trailingSlashExpected: boolean,
+  options?: { checkDityaContactRoute?: boolean },
+): SitemapAnalysisItem[] {
   const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim());
   const results: SitemapAnalysisItem[] = [];
   for (const loc of locs) {
@@ -437,7 +445,7 @@ export function analyzeSitemapXml(xml: string, trailingSlashExpected: boolean): 
       });
       continue;
     }
-    if (pathname === '/contact' || pathname === '/contact/') {
+    if (options?.checkDityaContactRoute && (pathname === '/contact' || pathname === '/contact/')) {
       results.push({
         url: loc,
         issueType: 'BROKEN_CONTACT_ROUTE',

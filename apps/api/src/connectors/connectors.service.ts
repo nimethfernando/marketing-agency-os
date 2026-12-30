@@ -385,13 +385,18 @@ export class ConnectorsService {
       if (!gotFeed) errors.push(`Could not fetch blog feed from ${candidates[0]}`);
     }
 
-    // 2. For Avora Library (Wattpad), also sync serialized stories (/api/stories)
+    // 2. For Avora Library (Wattpad), also sync serialized stories (/api/stories or static Hostinger sitemap fallback)
     if (conn.platformType === WebsitePlatformType.AVORA_LIBRARY && preset.endpoints.storiesList) {
       const sRes = await this.safeFetch(`${conn.apiBaseUrl}${preset.endpoints.storiesList}`, { method: 'GET' });
       if (sRes.ok && sRes.json) {
         posts.push(...this.normalizeStoryList(conn, sRes.json));
       } else {
-        errors.push('Could not fetch /api/stories feed');
+        const sitemapPosts = await this.syncAvoraLibraryFromSitemap(conn);
+        if (sitemapPosts.length > 0) {
+          posts.push(...sitemapPosts);
+        } else if (!pulledAdmin) {
+          errors.push('Could not fetch /api/stories feed or sitemap fallback');
+        }
       }
     }
 
@@ -442,7 +447,10 @@ export class ConnectorsService {
       where: { id: conn.id },
       data: {
         lastSyncedAt: new Date(),
-        status: posts.length > 0 ? WebsiteSyncStatus.CONNECTED : WebsiteSyncStatus.DEGRADED,
+        status:
+          posts.length > 0 || (errors.length === 0 && (auth.authenticated || conn.platformType === WebsitePlatformType.AVORA_LIBRARY))
+            ? WebsiteSyncStatus.CONNECTED
+            : WebsiteSyncStatus.DEGRADED,
         lastError: errors.length ? errors.join('; ') : null,
       },
     });
@@ -535,7 +543,9 @@ export class ConnectorsService {
         issueDetail: `Could not fetch sitemap.xml (HTTP ${sitemapRes.status ?? 'error'})`,
       });
     } else {
-      const parsedItems = analyzeSitemapXml(sitemapRes.text, conn.trailingSlash);
+      const parsedItems = analyzeSitemapXml(sitemapRes.text, conn.trailingSlash, {
+        checkDityaContactRoute: conn.platformType === WebsitePlatformType.DITYA_GROUP,
+      });
       const flagged = parsedItems.filter((item) => item.issueType !== 'OK');
       if (flagged.length === 0) {
         checks.push({
@@ -925,7 +935,7 @@ export class ConnectorsService {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
+    const timer = setTimeout(() => controller.abort(), 25_000);
     try {
       const res = await fetch(parsed.toString(), {
         ...init,
@@ -936,9 +946,13 @@ export class ConnectorsService {
           ...(init?.headers ?? {}),
         },
       });
-      const text = (await res.text()).slice(0, 524_288);
+      const contentType = res.headers.get('content-type') ?? '';
+      const rawText = await res.text();
+      const looksJson = contentType.includes('json') || rawText.trimStart().startsWith('{') || rawText.trimStart().startsWith('[');
+      // JSON feeds often include inline base64 cover art (1-9 MB); cap text-only HTML probes at 512 KB.
+      const text = rawText.slice(0, looksJson ? 16_777_216 : 524_288);
       let json: unknown = null;
-      if (text && (res.headers.get('content-type')?.includes('json') || text.trim().startsWith('{') || text.trim().startsWith('['))) {
+      if (text && looksJson) {
         try {
           json = JSON.parse(text);
         } catch {
@@ -1111,11 +1125,71 @@ export class ConnectorsService {
         hasCoverImage: Boolean(coverImage),
         publishedAt: pubDate,
         rawMeta: {
-          coverImage: coverImage || null,
+          coverImage: coverImage
+            ? coverImage.startsWith('data:') && coverImage.length > 256
+              ? '[inline-data-uri]'
+              : coverImage.slice(0, 500)
+            : null,
           readTime: r.readTime ?? null,
           authorName: r.authorName ?? r.author ?? null,
         },
       });
+    }
+    return out;
+  }
+
+  /** Fallback for Hostinger Static + PHP deployments (e.g. Avora Library /story/1..16 & /blog/* in sitemap.xml). */
+  private async syncAvoraLibraryFromSitemap(conn: {
+    siteUrl: string;
+    blogBasePath: string;
+    trailingSlash: boolean;
+  }): Promise<NormalizedRemotePost[]> {
+    const res = await this.safeFetch(`${conn.siteUrl}/sitemap.xml`, { method: 'GET' });
+    if (!res.ok || !res.text) return [];
+    const locs = [...res.text.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1].trim());
+    const out: NormalizedRemotePost[] = [];
+    for (const loc of locs) {
+      let pathname = '';
+      try {
+        pathname = new URL(loc).pathname;
+      } catch {
+        continue;
+      }
+      if (pathname.startsWith('/blog/') && pathname.length > 6) {
+        const slug = decodeURIComponent(pathname.slice('/blog/'.length).replace(/\/+$/, ''));
+        if (!slug) continue;
+        out.push({
+          remoteId: null,
+          sourceKind: 'BLOG',
+          slug: slug.slice(0, 180),
+          title: slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 300),
+          category: 'Editorial',
+          excerpt: 'Synced from static sitemap route.',
+          publicUrl: loc.slice(0, 600),
+          isPublished: true,
+          isFeatured: false,
+          hasCoverImage: false,
+          publishedAt: null,
+          rawMeta: { source: 'sitemap-static-fallback' },
+        });
+      } else if (pathname.startsWith('/story/') && pathname.length > 7) {
+        const slug = decodeURIComponent(pathname.slice('/story/'.length).replace(/\/+$/, ''));
+        if (!slug) continue;
+        out.push({
+          remoteId: slug.slice(0, 160),
+          sourceKind: 'STORY',
+          slug: slug.slice(0, 180),
+          title: `Serialized Story #${slug}`,
+          category: 'Serialized Story',
+          excerpt: 'Static catalog story indexed in sitemap.xml.',
+          publicUrl: loc.slice(0, 600),
+          isPublished: true,
+          isFeatured: false,
+          hasCoverImage: false,
+          publishedAt: null,
+          rawMeta: { source: 'sitemap-static-fallback' },
+        });
+      }
     }
     return out;
   }

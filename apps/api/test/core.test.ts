@@ -982,11 +982,15 @@ test('sitemap analyzer detects blog_ext_ leaks, /contact 404s, and trailing-slas
       <url><loc>https://www.dityagroup.com/blog_ext_my-post</loc></url>
       <url><loc>https://www.dityagroup.com/contact</loc></url>
     </urlset>`;
-  const analyzed = analyzeSitemapXml(dirtySitemap, true);
+  const analyzed = analyzeSitemapXml(dirtySitemap, true, { checkDityaContactRoute: true });
   assert.equal(analyzed.filter((x) => x.issueType === 'OK').length, 2);
   assert.ok(analyzed.some((x) => x.issueType === 'TRAILING_SLASH_MISMATCH' && x.url.endsWith('missing-slash')));
   assert.ok(analyzed.some((x) => x.issueType === 'BLOG_EXT_LEAK'));
   assert.ok(analyzed.some((x) => x.issueType === 'BROKEN_CONTACT_ROUTE'));
+
+  // Non-Ditya platforms treat /contact as valid
+  const nonDityaAnalyzed = analyzeSitemapXml(dirtySitemap, true, { checkDityaContactRoute: false });
+  assert.equal(nonDityaAnalyzed.some((x) => x.issueType === 'BROKEN_CONTACT_ROUTE'), false);
 
   assert.throws(() => parseSafeHttpUrl('http://127.0.0.1:4000'), (e: unknown) => e instanceof BadRequestException);
   assert.throws(() => parseSafeHttpUrl('http://localhost:3000'), (e: unknown) => e instanceof BadRequestException);

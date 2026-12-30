@@ -598,8 +598,8 @@ export async function seedAvoraPortfolio(prisma: PrismaClient, adminId: string) 
       where: { companyId: company.id, projectId: project.id, platformType: spec.platformType },
     });
 
+    const preset = PLATFORM_PRESETS[spec.platformType];
     if (!existingConn) {
-      const preset = PLATFORM_PRESETS[spec.platformType];
       await prisma.websiteConnection.create({
         data: {
           companyId: company.id,
@@ -627,6 +627,14 @@ export async function seedAvoraPortfolio(prisma: PrismaClient, adminId: string) 
               : WebsiteSyncStatus.AUTH_REQUIRED,
           createdById: adminId,
         },
+      });
+    } else if (
+      spec.platformType === WebsitePlatformType.AVORA_BANK &&
+      existingConn.apiBaseUrl === 'https://avorabank.com'
+    ) {
+      await prisma.websiteConnection.update({
+        where: { id: existingConn.id },
+        data: { apiBaseUrl: preset.defaultApiBaseUrl },
       });
     }
   }

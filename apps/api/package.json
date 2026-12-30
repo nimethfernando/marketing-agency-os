@@ -14,7 +14,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:websites": "tsx prisma/seed-websites.ts",
     "db:studio": "prisma studio",
-    "test:isolation": "tsx test/isolation.e2e.ts"
+    "test:isolation": "tsc -p tsconfig.e2e.json && node dist-e2e/test/isolation.e2e.js",
+    "test:connectors": "tsc -p tsconfig.e2e.json && node dist-e2e/test/connectors.e2e.js"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
