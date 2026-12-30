@@ -732,7 +732,7 @@ function PublishBlogModal({
   onPublished: (msg: string) => void;
 }) {
   const { data: providers } = useQuery({ queryKey: ['ai', 'providers'], queryFn: aiApi.listProviders });
-  const [mode, setMode] = useState<'platform_ai' | 'nimeth_ai_then_push' | 'manual'>('platform_ai');
+  const [mode, setMode] = useState<'platform_ai' | 'avora_ai_then_push' | 'manual'>('platform_ai');
   const [topic, setTopic] = useState('');
   const [customPrompt, setCustomPrompt] = useState('');
   const [providerId, setProviderId] = useState('');
@@ -785,7 +785,7 @@ function PublishBlogModal({
         <div className="grid grid-cols-3 gap-2">
           {[
             { key: 'platform_ai' as const, label: 'Platform Native AI' },
-            { key: 'nimeth_ai_then_push' as const, label: 'Nimeth AI → Push' },
+            { key: 'avora_ai_then_push' as const, label: 'Avora AI → Push' },
             { key: 'manual' as const, label: 'Manual CMS Post' },
           ].map((m) => (
             <button
@@ -811,8 +811,8 @@ function PublishBlogModal({
                 placeholder="e.g. Digital treasury risk controls for cross-border teams"
               />
             </Field>
-            {mode === 'nimeth_ai_then_push' && (
-              <Field label="Nimeth AI Provider">
+            {mode === 'avora_ai_then_push' && (
+              <Field label="Avora AI Provider">
                 <Select value={providerId} onChange={(e) => setProviderId(e.target.value)}>
                   <option value="">Auto-route by priority</option>
                   {providers?.map((p) => (

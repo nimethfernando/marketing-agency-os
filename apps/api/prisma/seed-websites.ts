@@ -196,7 +196,7 @@ const PORTFOLIO: PortfolioSpec[] = [
         evidenceUrl: 'https://avorainnovations.com/blog',
         severity: AuditSeverity.MEDIUM,
         recommendedAction:
-          'Route all publishes through /api/admin/ai/publish-blog when using Nimeth Connector, and add server-side dedupe/interpolation on manual saves.',
+          'Route all publishes through /api/admin/ai/publish-blog when using Avora Connector, and add server-side dedupe/interpolation on manual saves.',
       },
     ],
     discoveryNotes: [
@@ -219,7 +219,7 @@ const PORTFOLIO: PortfolioSpec[] = [
     headquarters: 'India / Global',
     description: 'Ancient wisdom meets modern solutions across Ditya Wealth House and strategic advisory initiatives.',
     markets: ['India', 'Global'],
-    goals: ['Connect CMS/blog API to Nimeth and eliminate all /blog slug, canonical, and sitemap mismatches'],
+    goals: ['Connect CMS/blog API to Avora and eliminate all /blog slug, canonical, and sitemap mismatches'],
     brandGuidelines: {
       voice: 'Measured strategic wisdom grounded in actionable modern guidance',
       tone: 'Executive, trustworthy, clear',
@@ -334,7 +334,7 @@ const PORTFOLIO: PortfolioSpec[] = [
           'Header, Footer, sitemap.ts, and quick-publish consistently link to /blogs and /blogs/[slug], while next.config.mjs has no /blog -> /blogs redirect; admin table displays /<slug> shorthand.',
         evidenceUrl: 'https://gbncircle.com/blogs',
         severity: AuditSeverity.LOW,
-        recommendedAction: 'Configure Nimeth connector blogBasePath="/blogs" (pre-set) and add a 301 /blog -> /blogs redirect upstream.',
+        recommendedAction: 'Configure Avora connector blogBasePath="/blogs" (pre-set) and add a 301 /blog -> /blogs redirect upstream.',
       },
       {
         dimension: AuditDimension.WEBSITE_UX,
@@ -370,7 +370,7 @@ const PORTFOLIO: PortfolioSpec[] = [
       'Serialized reading and AI Book Studio platform supporting novels, picture books, age-gated reading modes (Kids 3+ to Mature 18+), and dual Node/Hostinger PHP blog workflows.',
     markets: ['Global'],
     goals: [
-      'Connect AI Book Studio (/api/ai-books/*) and Story/Blog publishing (/api/stories, /api/blogs/ai, /api/cms/blogs) inside Nimeth',
+      'Connect AI Book Studio (/api/ai-books/*) and Story/Blog publishing (/api/stories, /api/blogs/ai, /api/cms/blogs) inside Avora',
       'Enforce Avora Library visual & editorial brand guidelines and isolate credentials',
     ],
     brandGuidelines: {
@@ -390,7 +390,7 @@ const PORTFOLIO: PortfolioSpec[] = [
     sector: Sector.DIGITAL_PRODUCT,
     customerModels: ['B2C'],
     stage: BusinessStage.LAUNCHED,
-    objective: 'Orchestrate AI Book Studio chapters/covers, serialized stories, and Node/PHP blog publishing from Nimeth.',
+    objective: 'Orchestrate AI Book Studio chapters/covers, serialized stories, and Node/PHP blog publishing from Avora.',
     scope: 'AI Book Studio workflows (/api/ai-books/*), Stories (/api/stories), Blogs (/api/blogs/ai & /api/blogs.php), and auth remediation.',
     platformType: WebsitePlatformType.AVORA_LIBRARY,
     connectionName: 'Avora Library Book Studio & CMS',

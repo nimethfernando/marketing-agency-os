@@ -38,9 +38,9 @@ function LoginForm() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400 text-lg font-bold text-slate-950">
-            N
+            A
           </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white">Nimeth Agency OS</h1>
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white">Avora Agency OS</h1>
           <p className="mt-1 text-sm text-slate-400">
             Private internal workspace — authorized agency team only
           </p>

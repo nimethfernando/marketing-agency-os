@@ -227,7 +227,7 @@ export class AuditsService {
         method: 'GET',
         redirect: 'follow',
         signal: controller.signal,
-        headers: { 'User-Agent': 'NimethAuditCheck/1.0 (+internal-agency-os)' },
+        headers: { 'User-Agent': 'AvoraAuditCheck/1.0 (+internal-agency-os)' },
       });
       const responseTimeMs = Date.now() - t0;
       const html = (await res.text()).slice(0, 262_144);

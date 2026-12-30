@@ -704,8 +704,8 @@ export class ConnectorsService {
     let finalTags = dto.tags ?? [];
     let finalTakeaways = dto.takeaways ?? [];
 
-    // Option 3: Generate via Nimeth AI Workspace grounded in project context + Avora Bank hygiene, then push
-    if (dto.mode === 'nimeth_ai_then_push') {
+    // Option 3: Generate via Avora AI Workspace grounded in project context + Avora Bank hygiene, then push
+    if (dto.mode === 'avora_ai_then_push' || dto.mode === 'nimeth_ai_then_push') {
       const topic = dto.topic?.trim() || finalTitle;
       if (!topic) throw new BadRequestException('Topic or title is required for AI generation');
       const aiRun = await this.ai.run(user, {
@@ -728,7 +728,7 @@ export class ConnectorsService {
       const parsed = this.extractAiArticleJson(aiRun.outputText, topic);
       finalTitle = stripAiMarkdownFormatting(parsed.title || topic);
       finalSlug = parsed.slug ? slugify(parsed.slug) : slugify(finalTitle);
-      finalExcerpt = stripAiMarkdownFormatting(parsed.excerpt || `${finalTitle} — published from Nimeth Agency OS.`);
+      finalExcerpt = stripAiMarkdownFormatting(parsed.excerpt || `${finalTitle} — published from Avora Agency OS.`);
       finalContent = stripAiMarkdownFormatting(parsed.content || aiRun.outputText);
       finalCategory = finalCategory || parsed.category || 'Insights';
       finalTags = finalTags.length ? finalTags : parsed.tags;
@@ -764,7 +764,7 @@ export class ConnectorsService {
       return { ok: true, mode: dto.mode, endpoint, remoteResponse: res.json ?? res.text };
     }
 
-    // Manual or Nimeth-generated push
+    // Manual or Avora-generated push
     if (!finalTitle || !finalContent) {
       throw new BadRequestException('Both title and content are required to publish');
     }
@@ -942,7 +942,7 @@ export class ConnectorsService {
         redirect: 'follow',
         signal: controller.signal,
         headers: {
-          'User-Agent': 'NimethWebsiteConnector/1.0 (+internal-agency-os)',
+          'User-Agent': 'AvoraWebsiteConnector/1.0 (+internal-agency-os)',
           ...(init?.headers ?? {}),
         },
       });

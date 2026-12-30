@@ -141,8 +141,8 @@ export class VerifyLinksDto {
 }
 
 export class PublishToWebsiteDto {
-  @IsIn(['manual', 'platform_ai', 'nimeth_ai_then_push'])
-  mode: 'manual' | 'platform_ai' | 'nimeth_ai_then_push';
+  @IsIn(['manual', 'platform_ai', 'avora_ai_then_push', 'nimeth_ai_then_push'])
+  mode: 'manual' | 'platform_ai' | 'avora_ai_then_push' | 'nimeth_ai_then_push';
 
   // Manual or override fields
   @IsOptional() @IsString() @MaxLength(255) title?: string;
@@ -157,7 +157,7 @@ export class PublishToWebsiteDto {
   @IsOptional() @IsBoolean() isPublished?: boolean;
   @IsOptional() @IsBoolean() isFeatured?: boolean;
 
-  // Platform AI or Nimeth AI generation options
+  // Platform AI or Avora AI generation options
   @IsOptional() @IsString() @MaxLength(500) topic?: string;
   @IsOptional() @IsString() @MaxLength(4000) customPrompt?: string;
   @IsOptional() @IsString() providerId?: string;

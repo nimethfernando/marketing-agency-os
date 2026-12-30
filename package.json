@@ -2,7 +2,7 @@
   "name": "marketing-agency-os",
   "version": "0.1.0",
   "private": true,
-  "description": "Nimeth – internal marketing agency operating system",
+  "description": "Avora – internal marketing agency operating system",
   "workspaces": [
     "apps/api",
     "apps/web"

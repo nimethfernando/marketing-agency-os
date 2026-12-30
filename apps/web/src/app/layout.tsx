@@ -3,7 +3,7 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Nimeth — Agency Operating System',
+  title: 'Avora — Agency Operating System',
   description: 'Internal marketing agency workspace for multi-company and multi-project execution.',
 };
 

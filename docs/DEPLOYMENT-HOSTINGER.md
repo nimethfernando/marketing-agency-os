@@ -1,4 +1,4 @@
-# Deploying Nimeth on Hostinger
+# Deploying Avora on Hostinger
 
 This project uses **Next.js (React)** for the frontend (`apps/web`), **NestJS (Node.js + TypeScript + Prisma)** for the backend API (`apps/api`), and **MySQL 8 / MariaDB 10.6+** for the database.
 
@@ -39,12 +39,12 @@ EXIT;
 ### 3. Deploy the Code & Configure `.env`
 
 ```bash
-git clone <your-repo-url> /var/www/nimeth
-cd /var/www/nimeth
+git clone <your-repo-url> /var/www/avora
+cd /var/www/avora
 npm ci
 ```
 
-Create `/var/www/nimeth/apps/api/.env`:
+Create `/var/www/avora/apps/api/.env`:
 
 ```env
 DATABASE_URL="mysql://agency:REPLACE_WITH_STRONG_PASSWORD@127.0.0.1:3306/agency_os"
@@ -61,7 +61,7 @@ SEED_ADMIN_NAME=Agency Admin
 SEED_DEMO_DATA=false
 ```
 
-Create `/var/www/nimeth/apps/web/.env.local`:
+Create `/var/www/avora/apps/web/.env.local`:
 
 ```env
 API_ORIGIN=http://127.0.0.1:4000
@@ -71,7 +71,7 @@ NEXT_PUBLIC_API_URL=
 ### 4. Push Schema, Seed First Admin & Build
 
 ```bash
-cd /var/www/nimeth
+cd /var/www/avora
 npx -w apps/api prisma db push
 npm run db:seed
 npm run build
@@ -85,11 +85,11 @@ pm2 save
 pm2 startup
 ```
 
-Copy `deploy/nginx.conf.example` to `/etc/nginx/sites-available/nimeth`, set your domain name, enable it, and issue HTTPS with Certbot:
+Copy `deploy/nginx.conf.example` to `/etc/nginx/sites-available/avora`, set your domain name, enable it, and issue HTTPS with Certbot:
 
 ```bash
-sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/nimeth
-sudo ln -s /etc/nginx/sites-available/nimeth /etc/nginx/sites-enabled/
+sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/avora
+sudo ln -s /etc/nginx/sites-available/avora /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d agency.yourdomain.com

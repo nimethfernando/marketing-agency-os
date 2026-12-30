@@ -519,7 +519,7 @@ export function CreateProjectModal({
       open={open}
       onClose={onClose}
       title="Create Project with Adaptive Sector Intake"
-      subtitle="Select the business sector and customer models — Nimeth adapts intake sections, offering fields and starter tasks automatically."
+      subtitle="Select the business sector and customer models — Avora adapts intake sections, offering fields and starter tasks automatically."
       maxWidth="max-w-3xl"
     >
       <form

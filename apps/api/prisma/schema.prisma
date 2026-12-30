@@ -1,4 +1,4 @@
-// Nimeth – Module 1: Company, Project & Business Structure
+// Avora – Module 1: Company, Project & Business Structure
 // Hierarchy: Company -> (optional) Business Unit -> Project -> Product/Offer -> Campaign -> Task
 //
 // Data isolation rules:

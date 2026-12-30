@@ -59,10 +59,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <Link href="/" className="flex items-center gap-2.5" onClick={() => setMobileOpen(false)}>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-sm font-bold text-slate-950">
-              N
+              A
             </div>
             <div>
-              <div className="text-sm font-semibold tracking-tight text-white">Nimeth</div>
+              <div className="text-sm font-semibold tracking-tight text-white">Avora</div>
               <div className="text-[11px] text-slate-400">Internal Agency OS</div>
             </div>
           </Link>
@@ -166,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-sm font-semibold text-slate-900">Nimeth Agency OS</span>
+          <span className="text-sm font-semibold text-slate-900">Avora Agency OS</span>
           <span className="w-8" />
         </header>
 
