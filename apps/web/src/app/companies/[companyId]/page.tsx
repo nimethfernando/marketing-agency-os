@@ -230,7 +230,7 @@ function CompanyDetailContent() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -451,7 +451,7 @@ function CompanyDetailContent() {
         {tab === 'projects' && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="w-64">
+              <div className="w-full sm:w-64">
                 <Select value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
                   <option value="">All business units</option>
                   <option value="none">Company-wide (no unit)</option>
@@ -607,7 +607,7 @@ function CompanyDetailContent() {
                   }}
                   className="flex flex-wrap items-end gap-3"
                 >
-                  <div className="min-w-[220px] flex-1">
+                  <div className="w-full sm:min-w-[220px] sm:flex-1">
                     <label className="mb-1 block text-xs font-medium text-slate-700">Add Team Member</label>
                     <Select value={memberUserId} onChange={(e) => setMemberUserId(e.target.value)}>
                       <option value="">Select user…</option>
@@ -618,7 +618,7 @@ function CompanyDetailContent() {
                       ))}
                     </Select>
                   </div>
-                  <div className="w-44">
+                  <div className="w-full sm:w-44">
                     <label className="mb-1 block text-xs font-medium text-slate-700">Company Role</label>
                     <Select value={memberRole} onChange={(e) => setMemberRole(e.target.value as CompanyRole)}>
                       {(enums?.companyRole ?? ['OWNER', 'MANAGER', 'CONTRIBUTOR', 'VIEWER']).map((r) => (
@@ -637,8 +637,9 @@ function CompanyDetailContent() {
             )}
 
             <Card className="overflow-hidden">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Member</th>
                     <th className="px-4 py-3">Company Role</th>
@@ -690,8 +691,9 @@ function CompanyDetailContent() {
                       )}
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </Card>
 
             <CredentialsVaultPanel scope="COMPANY" targetId={companyId} canManage={company.access.canManageMembers} />

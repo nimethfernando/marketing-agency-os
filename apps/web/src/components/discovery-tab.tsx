@@ -275,14 +275,14 @@ export function DiscoveryTab({
 
       <ErrorBanner message={error} />
       {taskCreatedTitle && (
-        <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
           <span>
             Created task <strong>{taskCreatedTitle}</strong> in the project Tasks tab.
           </span>
           <button
             type="button"
             onClick={() => onNavigateTab('tasks')}
-            className="font-semibold underline cursor-pointer"
+            className="shrink-0 font-semibold underline cursor-pointer"
           >
             View Tasks →
           </button>
@@ -291,12 +291,12 @@ export function DiscoveryTab({
 
       {/* Sub-navigation & Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          <div className="grid w-full grid-cols-2 rounded-lg border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setView('board')}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-md px-2.5 py-1.5 text-center text-xs font-medium cursor-pointer sm:px-3 ${
                 view === 'board' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -305,7 +305,7 @@ export function DiscoveryTab({
             <button
               type="button"
               onClick={() => setView('checklist')}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-md px-2.5 py-1.5 text-center text-xs font-medium cursor-pointer sm:px-3 ${
                 view === 'checklist' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -313,7 +313,7 @@ export function DiscoveryTab({
             </button>
           </div>
 
-          <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="w-48">
+          <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="w-full sm:w-48">
             <option value="">All discovery pillars</option>
             {enums?.discoveryCategory.map((c) => (
               <option key={c} value={c}>
@@ -331,7 +331,7 @@ export function DiscoveryTab({
             <Select
               value={checklistStatusFilter}
               onChange={(e) => setChecklistStatusFilter(e.target.value)}
-              className="w-40"
+              className="w-full sm:w-40"
             >
               <option value="">All statuses</option>
               {enums?.checklistItemStatus.map((s) => (

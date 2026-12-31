@@ -190,7 +190,7 @@ function ProjectDetailContent() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200">
           {tabs.map((t) => (
             <button
               key={t.key}

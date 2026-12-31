@@ -164,17 +164,17 @@ export function WebsiteConnectorTab({ project }: { project: ProjectDetail }) {
       <ErrorBanner message={error} />
       {actionBanner && (
         <div
-          className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
             actionBanner.ok
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-amber-200 bg-amber-50 text-amber-900'
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {actionBanner.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-            <span>{actionBanner.msg}</span>
+            <span className="break-words">{actionBanner.msg}</span>
           </div>
-          <button type="button" onClick={() => setActionBanner(null)} className="text-xs underline cursor-pointer">
+          <button type="button" onClick={() => setActionBanner(null)} className="shrink-0 text-xs underline cursor-pointer">
             Dismiss
           </button>
         </div>
@@ -330,16 +330,16 @@ export function WebsiteConnectorTab({ project }: { project: ProjectDetail }) {
                     </div>
                     <p className="text-slate-600">{conn.preset.gitInfo.aheadBehindNote}</p>
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="font-semibold text-slate-800">Connected CMS / AI Endpoints</div>
-                    <div className="text-slate-600">
-                      Public: <code>{conn.preset.endpoints.publicBlogs}</code> · Admin Create:{' '}
-                      <code>{conn.preset.endpoints.adminBlogCreate}</code> · AI Auto-Publish:{' '}
-                      <code>{conn.preset.endpoints.aiAutoPublish}</code>
+                    <div className="break-words text-slate-600">
+                      Public: <code className="break-all">{conn.preset.endpoints.publicBlogs}</code> · Admin Create:{' '}
+                      <code className="break-all">{conn.preset.endpoints.adminBlogCreate}</code> · AI Auto-Publish:{' '}
+                      <code className="break-all">{conn.preset.endpoints.aiAutoPublish}</code>
                       {conn.preset.endpoints.phpFallback ? (
                         <>
                           {' '}
-                          · PHP Fallback: <code>{conn.preset.endpoints.phpFallback}</code>
+                          · PHP Fallback: <code className="break-all">{conn.preset.endpoints.phpFallback}</code>
                         </>
                       ) : null}
                     </div>
@@ -350,7 +350,7 @@ export function WebsiteConnectorTab({ project }: { project: ProjectDetail }) {
                 </div>
 
                 {/* Section Switcher */}
-                <div className="flex flex-wrap gap-1 border-b border-slate-200">
+                <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-slate-200">
                   {[
                     { key: 'benchmark' as const, label: `Avora Bank Benchmark (${conn.preset.benchmarkChecks.length})` },
                     { key: 'content' as const, label: `Synced Blogs & Stories (${conn.blogPosts.length})` },
@@ -363,7 +363,7 @@ export function WebsiteConnectorTab({ project }: { project: ProjectDetail }) {
                       key={tabItem.key}
                       type="button"
                       onClick={() => setExpandedConn((p) => ({ ...p, [conn.id]: tabItem.key }))}
-                      className={`border-b-2 px-3 py-2 text-xs font-medium transition cursor-pointer ${
+                      className={`shrink-0 border-b-2 px-3 py-2 text-xs font-medium transition cursor-pointer ${
                         view === tabItem.key
                           ? 'border-slate-900 text-slate-900'
                           : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -782,7 +782,7 @@ function PublishBlogModal({
       >
         <ErrorBanner message={error} />
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {[
             { key: 'platform_ai' as const, label: 'Platform Native AI' },
             { key: 'avora_ai_then_push' as const, label: 'Avora AI → Push' },

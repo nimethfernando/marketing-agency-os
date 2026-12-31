@@ -38,11 +38,11 @@ export default function TasksPage() {
               Tasks across your accessible projects. Open any task&apos;s project to edit status, links or details.
             </p>
           </div>
-          <div className="flex rounded-lg border border-slate-200 bg-white p-1">
+          <div className="grid w-full grid-cols-2 rounded-lg border border-slate-200 bg-white p-1 sm:flex sm:w-auto">
             <button
               type="button"
               onClick={() => setMine(true)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-md px-3 py-1.5 text-center text-xs font-medium cursor-pointer ${
                 mine ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -51,7 +51,7 @@ export default function TasksPage() {
             <button
               type="button"
               onClick={() => setMine(false)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
+              className={`rounded-md px-3 py-1.5 text-center text-xs font-medium cursor-pointer ${
                 !mine ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -61,7 +61,7 @@ export default function TasksPage() {
         </div>
 
         <Card className="flex flex-wrap items-center gap-3 p-4">
-          <div className="w-52">
+          <div className="w-full sm:w-52">
             <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)}>
               <option value="">All accessible companies</option>
               {companies?.map((c) => (
@@ -71,7 +71,7 @@ export default function TasksPage() {
               ))}
             </Select>
           </div>
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
               {enums?.taskStatus.map((s) => (

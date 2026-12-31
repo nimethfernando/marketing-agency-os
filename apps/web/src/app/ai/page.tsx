@@ -30,7 +30,7 @@ export default function AiWorkspacePage() {
         </div>
 
         <Card className="flex flex-wrap items-center gap-4 p-4">
-          <div className="w-64">
+          <div className="w-full sm:w-64">
             <label className="mb-1 block text-xs font-medium text-slate-700">Client Company Context</label>
             <Select
               value={companyId}
@@ -48,7 +48,7 @@ export default function AiWorkspacePage() {
             </Select>
           </div>
           {companyId && (
-            <div className="w-64">
+            <div className="w-full sm:w-64">
               <label className="mb-1 block text-xs font-medium text-slate-700">Project Workspace</label>
               <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
                 <option value="">Select project…</option>

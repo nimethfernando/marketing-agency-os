@@ -605,7 +605,7 @@ export function ProjectIntakeTab({ projectId }: { projectId: string }) {
                                 value={fMeta.sourceLabel ?? ''}
                                 onChange={(e) => updateMeta(fKey, fMeta.classification, e.target.value)}
                                 placeholder="Source / ref (optional)"
-                                className="w-44 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+                                className="w-full sm:w-44 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
                               />
                             )}
                           </>
@@ -891,7 +891,7 @@ function OfferingModal({
               ))}
             </Select>
           </Field>
-          <div className="grid grid-cols-[1fr_90px] gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_90px]">
             <Field label="Price">
               <Input
                 type="number"
@@ -1379,8 +1379,8 @@ export function TasksTab({ project }: { project: ProjectDetail }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-40">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-40">
             <option value="">All statuses</option>
             {enums?.taskStatus.map((s) => (
               <option key={s} value={s}>
@@ -1388,7 +1388,7 @@ export function TasksTab({ project }: { project: ProjectDetail }) {
               </option>
             ))}
           </Select>
-          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-40">
+          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="w-full sm:w-40">
             <option value="">All types</option>
             {enums?.taskType.map((t) => (
               <option key={t} value={t}>
@@ -1865,7 +1865,7 @@ export function ProjectMembersTab({ project }: { project: ProjectDetail }) {
             }}
             className="flex flex-wrap items-end gap-3"
           >
-            <div className="min-w-[220px] flex-1">
+            <div className="w-full sm:min-w-[220px] sm:flex-1">
               <label className="mb-1 block text-xs font-medium text-slate-700">
                 Add from {project.company.name} members
               </label>
@@ -1878,7 +1878,7 @@ export function ProjectMembersTab({ project }: { project: ProjectDetail }) {
                 ))}
               </Select>
             </div>
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <label className="mb-1 block text-xs font-medium text-slate-700">Project Role</label>
               <Select value={role} onChange={(e) => setRole(e.target.value as ProjectRole)}>
                 {(enums?.projectRole ?? ['LEAD', 'CONTRIBUTOR', 'VIEWER']).map((r) => (
@@ -1897,7 +1897,8 @@ export function ProjectMembersTab({ project }: { project: ProjectDetail }) {
       )}
 
       <Card className="overflow-hidden">
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-3">Member</th>
@@ -1947,7 +1948,8 @@ export function ProjectMembersTab({ project }: { project: ProjectDetail }) {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </Card>
 
       <CredentialsVaultPanel scope="PROJECT" targetId={project.id} canManage={project.access.canManage} />
@@ -1971,9 +1973,9 @@ export function ProjectActivityTab({ projectId }: { projectId: string }) {
           <p className="py-8 text-center text-xs text-slate-500">No activity recorded yet.</p>
         ) : (
           activity.map((a) => (
-            <div key={a.id} className="flex items-start justify-between gap-4 py-3">
-              <div>
-                <div className="text-sm font-medium text-slate-800">{a.summary || `${a.action} ${a.entityType}`}</div>
+            <div key={a.id} className="flex flex-wrap items-start justify-between gap-2 py-3 sm:flex-nowrap sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="break-words text-sm font-medium text-slate-800">{a.summary || `${a.action} ${a.entityType}`}</div>
                 <div className="mt-0.5 text-xs text-slate-500">
                   {a.actorName ?? 'System'} · {a.entityType} · {a.action}
                 </div>

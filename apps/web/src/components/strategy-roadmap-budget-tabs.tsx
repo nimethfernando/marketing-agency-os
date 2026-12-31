@@ -579,11 +579,11 @@ export function RoadmapTab({ project }: { project: ProjectDetail }) {
             <Layers className="h-4 w-4 text-slate-500" />
             <span>Apply Reusable Agency Workflow Template:</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Select
               value={selectedTemplateId}
               onChange={(e) => setSelectedTemplateId(e.target.value)}
-              className="w-72 py-1.5 text-xs"
+              className="w-full py-1.5 text-xs sm:w-72"
             >
               <option value="">Select workflow template…</option>
               {data.templates.map((t) => (
